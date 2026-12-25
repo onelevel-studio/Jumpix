@@ -19,6 +19,7 @@ import {
   finalizeSnowLayer, createLavaBlock, createExitPortalSpiral
 } from "../utils/gameObjects.js";
 import { attachCosmetics } from "../utils/cosmetics.js";
+import { burst, dust, ring, confetti } from "../utils/effects.js";
 
 
 export class LevelScene extends Phaser.Scene {
@@ -45,6 +46,8 @@ export class LevelScene extends Phaser.Scene {
     this.inheritedSlideDir = 0;
     this.isWorld2          = (level.nextScene === "World2");
     this.transitioning     = false;
+    this.isDead            = false;
+    this.lastVy            = 0;
     this.dyingInLava       = false;   // true pendant l'enfoncement dans la lave (3s)
     this.startTime         = null;   // ⏱ démarre à la première action du joueur
     this.finalTime         = null;   // ⏱ figé au contact du cercle bleu
@@ -205,6 +208,8 @@ export class LevelScene extends Phaser.Scene {
 
         this.sound.play("kill", { volume: gameVolume });
         player.setVelocityY(-200);
+        square.body.enable = false; // ne peut plus toucher pendant sa disparition
+        burst(this, square.x, square.y, 0xff0000);
         this.tweens.add({
           targets: square, scaleX: 0, scaleY: 0,
           duration: 300, ease: "Cubic.easeIn",
@@ -409,6 +414,7 @@ export class LevelScene extends Phaser.Scene {
     const cx = width / 2, cy = height / 2;
 
     this.mobileControls?.setVisible(false);
+    confetti(this);
 
     this.add.rectangle(cx, cy, width, height, 0x000000, 0.65).setScrollFactor(0).setDepth(20);
 
@@ -469,8 +475,14 @@ export class LevelScene extends Phaser.Scene {
 
   // ── Mort ──────────────────────────────────────────────
   die() {
+    if (this.isDead) return;
+    this.isDead = true;
     this.sound.play("dead", { volume: gameVolume });
-    this._recordDeath();
+    burst(this, this.player.x, this.player.y, colorPlayer, 24, 110);
+    this.cameras.main.shake(200, 0.01);
+    this.player.body.enable = false;
+    this.player.setAlpha(0);
+    this.time.delayedCall(450, () => this._recordDeath());
   }
 
   // ── Mort par lave : le joueur s'enfonce dedans pendant 3s ──
@@ -509,7 +521,10 @@ export class LevelScene extends Phaser.Scene {
 
   // ── Update ────────────────────────────────────────────
   update() {
+    if (this.isDead) return;
     const p     = this.player;
+    if (p.body.touching.down && this.lastVy > 200) dust(this, p.x, p.y + 20);
+    this.lastVy = p.body.velocity.y;
     const up    = this.cursors.up.isDown    || this.keys.up.isDown || !!this.mobileControls?.state.jump;
     const left  = this.cursors.left.isDown  || this.keys.left.isDown  || this.movingLeft;
     const right = this.cursors.right.isDown || this.keys.right.isDown || this.movingRight;
@@ -588,6 +603,7 @@ export class LevelScene extends Phaser.Scene {
       this.inheritedSlideDir = left ? -1 : right ? 1 : this.slideDir;
     }
 
+    if (this.jumpCount === 1) ring(this, this.player.x, this.player.y + 20);
     this.sound.play("jump", { volume: gameVolume });
     this.jumpCount++;
   }
