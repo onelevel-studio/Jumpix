@@ -10,6 +10,7 @@ import { World1, World2, World3 }    from "./scenes/WorldScenes.js";
 import { LevelEditorScene }  from "./scenes/LevelEditorScene.js";
 import { MinigameScene }     from "./scenes/MinigameScene.js";
 import { AccessoryScene }    from "./scenes/AccessoryScene.js";
+import { applyTheme }        from "./utils/theme.js";
 import { setupMobile }       from "./utils/mobile.js";
 import {
   SettingsScene,
@@ -20,6 +21,7 @@ import {
 } from "./scenes/OtherScenes.js";
 
 setupMobile();
+document.fonts?.load("20px Fredoka").catch(() => {});
 
 const config = {
   type: Phaser.AUTO,
@@ -54,4 +56,4 @@ const config = {
   ]
 };
 
-new Phaser.Game(config);
+applyTheme(new Phaser.Game(config));
