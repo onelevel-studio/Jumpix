@@ -109,6 +109,14 @@ export class ShopScene extends Phaser.Scene {
 
     // ───────── NAVIGATION ─────────
 
+    this.add.text(width / 2, 570, "Faces & Hats ▶", {
+      fontSize: "22px", color: "#ffffff",
+      backgroundColor: "#00BFFF", padding: { x: 14, y: 6 }
+    }).setOrigin(0.5).setInteractive().on("pointerdown", () => {
+      this.sound.play("menu", { volume: gameVolume });
+      this.scene.start("AccessoryScene", { playerData: this.playerData });
+    });
+
     this.add.text(10, 10, "←", {
       fontSize: "24px",
       color: "#ffffff",
