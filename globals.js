@@ -13,6 +13,8 @@ export let dead          = 0;
 export let kill          = 0;
 export let party         = 0;
 export let colorPlayer      = 0xAA66CC;
+export let face = "none";
+export let hat  = "none";
 export let completedLevels  = {}; // { Level1: true, Level2: true, … }
 export let bestTimes        = {}; // { Level1: 4230, Level2: 7100, … }  (ms)
 export let bestRanks        = {}; // { Level1: 3, Level2: 1, … }  (meilleur rang atteint)
@@ -79,6 +81,9 @@ export function updateBestRank(key, rank) {
   }
 }
 
+export function setFace(v) { face = v; }
+export function setHat(v)  { hat  = v; }
+
 // ── Charge toutes les variables depuis un objet playerData ─
 export function applyPlayerData(data) {
   setGameVolume(data.gameVolume         ?? 0.5);
@@ -88,6 +93,8 @@ export function applyPlayerData(data) {
   setKill(data.kill                     ?? 0);
   setParty(data.party                   ?? 0);
   setColorPlayer(data.colorPlayer       ?? 0xAA66CC);
+  setFace(data.face ?? "none");
+  setHat(data.hat   ?? "none");
   setCompletedLevels(data.completedLevels ?? {});
   setBestTimes(data.bestTimes           ?? {});
   setBestRanks(data.bestRanks           ?? {});
