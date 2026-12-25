@@ -1,3 +1,4 @@
+import { getOpt } from "./options.js";
 // Fonds en parallaxe, dessinés en code (depth négatif : toujours derrière le niveau)
 function mountain(g, x, peak, half, color, snow) {
   g.fillStyle(color).fillTriangle(x - half, 600, x, peak, x + half, 600);
@@ -8,6 +9,7 @@ function mountain(g, x, peak, half, color, snow) {
 }
 
 export function createParallax(scene, world) {
+  if (!getOpt("parallax")) return;
   if (!["World1", "World2", "World3"].includes(world)) return; // éditeur : pas de fond
   const fire = world === "World3", snow = world === "World2";
   const sky = fire ? 0x4a3f4f : snow ? 0xb9d3ea : 0xadd8e6;
