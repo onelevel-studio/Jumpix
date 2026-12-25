@@ -15,6 +15,8 @@ export let party         = 0;
 export let colorPlayer      = 0xAA66CC;
 export let face = "none";
 export let hat  = "none";
+export let trail = "none";
+export let deathFx = "none";
 export let completedLevels  = {}; // { Level1: true, Level2: true, … }
 export let bestTimes        = {}; // { Level1: 4230, Level2: 7100, … }  (ms)
 export let bestRanks        = {}; // { Level1: 3, Level2: 1, … }  (meilleur rang atteint)
@@ -47,6 +49,13 @@ export const SHOP_PAGES = [
     { key: "FFD700", label: "Gold",       price: 1200 },
     { key: "4B0082", label: "Indigo",     price: 1300 },
     { key: "FF1493", label: "Neon Pink",  price: 1400 }
+  ],
+  [
+    { key: "FF7F50", label: "Coral",      price: 200  },
+    { key: "87CEEB", label: "Sky Blue",   price: 300  },
+    { key: "98FFCC", label: "Mint",       price: 500  },
+    { key: "DC143C", label: "Crimson",    price: 900  },
+    { key: "191970", label: "Midnight",   price: 1500 }
   ]
 ];
 
@@ -83,6 +92,8 @@ export function updateBestRank(key, rank) {
 
 export function setFace(v) { face = v; }
 export function setHat(v)  { hat  = v; }
+export function setTrail(v)   { trail   = v; }
+export function setDeathFx(v) { deathFx = v; }
 
 // ── Charge toutes les variables depuis un objet playerData ─
 export function applyPlayerData(data) {
@@ -95,6 +106,8 @@ export function applyPlayerData(data) {
   setColorPlayer(data.colorPlayer       ?? 0xAA66CC);
   setFace(data.face ?? "none");
   setHat(data.hat   ?? "none");
+  setTrail(data.trail ?? "none");
+  setDeathFx(data.deathFx ?? "none");
   setCompletedLevels(data.completedLevels ?? {});
   setBestTimes(data.bestTimes           ?? {});
   setBestRanks(data.bestRanks           ?? {});
