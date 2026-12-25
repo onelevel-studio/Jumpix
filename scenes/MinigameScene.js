@@ -14,6 +14,7 @@
 import { gameVolume, keyboardLayout, colorPlayer } from "../globals.js";
 import { createPlatform, createTouchPad } from "../utils/gameObjects.js";
 import { isMobile } from "../utils/mobile.js";
+import { attachCosmetics } from "../utils/cosmetics.js";
 
 const PLAYER_SIZE   = 40;
 const JUMP_VELOCITY = -330;
@@ -185,6 +186,8 @@ export class MinigameScene extends Phaser.Scene {
     this.player1 = this.physics.add.sprite(this.start1.x, this.start1.y, "mg-player1");
     this.player1.setBounce(0.2).setCollideWorldBounds(true);
     this.player1.jumpCount = 0;
+
+    attachCosmetics(this, this.player1);
 
     // ── Joueur 2 (flèches) ──
     this.player2 = this.physics.add.sprite(this.start2.x, this.start2.y, "mg-player2");
