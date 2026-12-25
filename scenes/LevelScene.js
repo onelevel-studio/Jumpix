@@ -18,6 +18,7 @@ import {
   createSnow, createMobileControls, createSnowstorm, createVolcano,
   finalizeSnowLayer, createLavaBlock, createExitPortalSpiral
 } from "../utils/gameObjects.js";
+import { attachCosmetics } from "../utils/cosmetics.js";
 
 
 export class LevelScene extends Phaser.Scene {
@@ -135,6 +136,7 @@ export class LevelScene extends Phaser.Scene {
 
     this.player = this.physics.add.sprite(level.playerStart.x, level.playerStart.y, "player");
     this.player.setBounce(0.2).setCollideWorldBounds(true);
+    attachCosmetics(this, this.player);
 
     // ── Sortie ──
     this.blueCircle = createBlueCircle(this, level.blueCircle.x, level.blueCircle.y);
