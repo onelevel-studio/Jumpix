@@ -26,7 +26,7 @@ export class AccessoryScene extends Phaser.Scene {
     const rows = { face: 0, hat: 0 };
     ACCESSORIES.forEach(item => {
       const x = item.type === "face" ? 60 : 450;
-      const y = 250 + 60 * rows[item.type]++;
+      const y = 225 + 42 * rows[item.type]++;
       const owned = !!pd.accessories?.[item.id];
       const equipped = (item.type === "face" ? face : hat) === item.id;
       text(x, y, item.label);
