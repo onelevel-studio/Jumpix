@@ -22,6 +22,9 @@ export const DEFAULTS = {
   colorPlayer:     0xAA66CC,
   pseudo:          "",
   skins:           {},
+  face:            "none",
+  hat:             "none",
+  accessories:     {},
   completedLevels: {},
   bestTimes:       {},
   bestRanks:       {}
