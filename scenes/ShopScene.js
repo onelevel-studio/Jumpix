@@ -109,13 +109,19 @@ export class ShopScene extends Phaser.Scene {
 
     // ───────── NAVIGATION ─────────
 
-    this.add.text(width / 2, 570, "Faces & Hats ▶", {
-      fontSize: "22px", color: "#ffffff",
-      backgroundColor: "#00BFFF", padding: { x: 14, y: 6 }
-    }).setOrigin(0.5).setInteractive().on("pointerdown", () => {
-      this.sound.play("menu", { volume: gameVolume });
-      this.scene.start("AccessoryScene", { playerData: this.playerData });
-    });
+    [["Faces & Hats", "AccessoryScene"], ["Effects 💎", "EffectsScene"], ["Chests 🎟️", "ChestScene"]]
+      .forEach(([label, key], n) => {
+        this.add.text(200 + n * 200, 570, label, {
+          fontSize: "22px", color: "#ffffff",
+          backgroundColor: "#00BFFF", padding: { x: 14, y: 6 }
+        }).setOrigin(0.5).setInteractive().on("pointerdown", () => {
+          this.sound.play("menu", { volume: gameVolume });
+          this.scene.start(key, { playerData: this.playerData });
+        });
+      });
+    this.add.text(width - 20, 55, `💎 ${pd.gems ?? 0}   🎟️ ${pd.tickets ?? 0}`, {
+      fontSize: "20px", color: "#ffffff"
+    }).setOrigin(1, 0);
 
     this.add.text(10, 10, "←", {
       fontSize: "24px",
