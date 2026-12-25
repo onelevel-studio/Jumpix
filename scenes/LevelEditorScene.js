@@ -374,7 +374,7 @@ export class LevelEditorScene extends Phaser.Scene {
         const hCells = Math.round((props.h || CELL * 3) / CELL);
         const totalH = hCells * CELL;
         const cx = x + CELL / 2;
-        const craterY = y + CELL / 2; // cratère = centre de la cellule
+        const craterY = y; // cratère = haut de la cellule, comme dans le jeu
 
         // Colonne de fumée (aperçu), monte au-dessus du cratère
         gfx.fillStyle(0x888888, 0.25).fillRect(cx - CELL / 2, craterY - totalH, CELL, totalH);
@@ -780,8 +780,8 @@ export class LevelEditorScene extends Phaser.Scene {
       if (obj.type === "volcano") {
         const hCells = Math.round((obj.props.h || CELL * 3) / CELL);
         level.volcanoes.push({
-          x: (obj.col * CELL + CELL / 2) * GAME_SCALE, // cratère = centre de la cellule
-          y: (obj.row * CELL + CELL / 2) * GAME_SCALE,
+          x: (obj.col * CELL + CELL / 2) * GAME_SCALE, // centré horizontalement
+          y: obj.row * CELL * GAME_SCALE,              // haut du bloc (cratère)
           smokeHeight: hCells * CELL * GAME_SCALE
         });
       }
