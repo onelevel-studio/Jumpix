@@ -12,6 +12,7 @@ import { MinigameScene }     from "./scenes/MinigameScene.js";
 import { AccessoryScene }    from "./scenes/AccessoryScene.js";
 import { SettingsScene }    from "./scenes/SettingsScene.js";
 import { getOpt }            from "./utils/options.js";
+import { EffectsScene, ChestScene } from "./scenes/RewardScenes.js";
 import { applyTheme }        from "./utils/theme.js";
 import { setupMobile }       from "./utils/mobile.js";
 import {
@@ -53,7 +54,9 @@ const config = {
     LevelEditorScene,
     MinigameScene,
     World3,
-    AccessoryScene
+    AccessoryScene,
+    EffectsScene,
+    ChestScene
   ]
 };
 
