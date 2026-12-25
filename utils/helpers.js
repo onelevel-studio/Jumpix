@@ -69,9 +69,15 @@ export function showNotEnoughCoinsPopup(scene) {
 
 // ── Bouton animé réutilisable ─────────────────────────────
 export function createButton(scene, x, y, width, height, label, callback, index = 0) {
-  const bg = scene.add.rectangle(x, y + 50, width, height, 0x00BFFF, 0.5)
-    .setOrigin(0.5).setStrokeStyle(2, 0xffffff).setInteractive();
-
+  const key = `btn-${width}x${height}`;
+  if (!scene.textures.exists(key)) {
+    const g = scene.add.graphics();
+    g.fillStyle(0xffffff, 1).fillRoundedRect(0, 0, width, height, 18);
+    g.lineStyle(3, 0xffffff, 1).strokeRoundedRect(2, 2, width - 4, height - 4, 16);
+    g.generateTexture(key, width, height);
+    g.destroy();
+  }
+  const bg = scene.add.image(x, y + 50, key).setTint(0x1fa2e0).setInteractive();
   const text = scene.add.text(x, y + 50, label, {
     fontSize: "28px", color: "#ffffff", fontStyle: "bold"
   }).setOrigin(0.5);
@@ -81,21 +87,17 @@ export function createButton(scene, x, y, width, height, label, callback, index 
     duration: 700, delay: index * 100, ease: "Back.easeOut"
   });
 
-  [bg, text].forEach(obj => {
-    obj.on("pointerover", () => {
-      bg.setFillStyle(0x00BFFF, 0.9);
-      text.setStyle({ color: "#00FFFF" });
-      scene.tweens.add({ targets: [bg, text], scale: 1.05, duration: 150 });
-    });
-    obj.on("pointerout", () => {
-      bg.setFillStyle(0x00BFFF, 0.5);
-      text.setStyle({ color: "#ffffff" });
-      scene.tweens.add({ targets: [bg, text], scale: 1, duration: 150 });
-    });
-    obj.on("pointerdown", () => {
-      callback();
-      scene.tweens.add({ targets: [bg, text], scale: 0.95, duration: 50, yoyo: true });
-    });
+  bg.on("pointerover", () => {
+    bg.setTint(0xff6fae);
+    scene.tweens.add({ targets: [bg, text], scale: 1.06, duration: 150 });
+  });
+  bg.on("pointerout", () => {
+    bg.setTint(0x1fa2e0);
+    scene.tweens.add({ targets: [bg, text], scale: 1, duration: 150 });
+  });
+  bg.on("pointerdown", () => {
+    callback();
+    scene.tweens.add({ targets: [bg, text], scale: 0.95, duration: 50, yoyo: true });
   });
 
   return { bg, text };
