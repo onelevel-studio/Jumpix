@@ -15,6 +15,7 @@ import { gameVolume, keyboardLayout, colorPlayer } from "../globals.js";
 import { createPlatform, createTouchPad } from "../utils/gameObjects.js";
 import { isMobile } from "../utils/mobile.js";
 import { attachCosmetics } from "../utils/cosmetics.js";
+import { getOpt } from "../utils/options.js";
 import { burst } from "../utils/effects.js";
 
 const PLAYER_SIZE   = 40;
@@ -188,7 +189,7 @@ export class MinigameScene extends Phaser.Scene {
     this.player1.setBounce(0.2).setCollideWorldBounds(true);
     this.player1.jumpCount = 0;
 
-    attachCosmetics(this, this.player1);
+    if (getOpt("cosmetics")) attachCosmetics(this, this.player1);
 
     // ── Joueur 2 (flèches) ──
     this.player2 = this.physics.add.sprite(this.start2.x, this.start2.y, "mg-player2");
@@ -304,7 +305,7 @@ export class MinigameScene extends Phaser.Scene {
     this.sound.play("kill", { volume: gameVolume });
     const loser = winner === 1 ? this.player2 : this.player1;
     burst(this, loser.x, loser.y, winner === 1 ? P2_COLOR : colorPlayer);
-    this.cameras.main.shake(150, 0.008);
+    if (getOpt("shake")) this.cameras.main.shake(150, 0.008);
 
     // Petit effet de victoire : bounce du gagnant avant le reset
     const winnerSprite = winner === 1 ? this.player1 : this.player2;
