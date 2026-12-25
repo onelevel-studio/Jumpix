@@ -1,8 +1,11 @@
 body {
 	margin: 0;
-	background-color: #3d2505;
+	min-height: 100vh;
+	background: linear-gradient(#1a1240, #0b2f4d) fixed;
 }
 canvas {
 	display: block;
 	margin: 75px auto;
+	border-radius: 16px;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
 }
