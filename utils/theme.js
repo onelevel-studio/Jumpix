@@ -1,5 +1,5 @@
 // Habillage commun des menus : fond, police, panneaux
-export const MENU_SCENES = ["LoadingScene", "MenuScene", "ShopScene", "AccessoryScene",
+export const MENU_SCENES = ["LoadingScene", "MenuScene", "ShopScene", "AccessoryScene", "EffectsScene", "ChestScene",
   "World1", "World2", "World3", "SettingsScene", "CreditsScene", "Stats",
   "ObjectivesScene", "LeaderboardScene"];
 const FONT = "Fredoka, 'Trebuchet MS', sans-serif";
