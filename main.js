@@ -9,6 +9,7 @@ import { ShopScene }         from "./scenes/ShopScene.js";
 import { World1, World2, World3 }    from "./scenes/WorldScenes.js";
 import { LevelEditorScene }  from "./scenes/LevelEditorScene.js";
 import { MinigameScene }     from "./scenes/MinigameScene.js";
+import { AccessoryScene }    from "./scenes/AccessoryScene.js";
 import { setupMobile }       from "./utils/mobile.js";
 import {
   SettingsScene,
@@ -48,7 +49,8 @@ const config = {
     LeaderboardScene,
     LevelEditorScene,
     MinigameScene,
-    World3
+    World3,
+    AccessoryScene
   ]
 };
 
