@@ -1,3 +1,4 @@
+import { drawCosmetics } from "../utils/cosmetics.js";
 // =========================================================
 //                     SETTINGS SCENE
 // =========================================================
@@ -1571,9 +1572,16 @@ this.input.on("pointermove", pointer => {
       // Skin (petit carré coloré)
       const skinColor = typeof entry.colorPlayer === "number"
         ? entry.colorPlayer : parseInt(entry.colorPlayer) || 0xAA66CC;
-      this.listContainer.add(
-        this.add.rectangle(110, y + rowH / 2, 28, 28, skinColor)
-      );
+      const sy = y + rowH / 2 + 5; // un peu plus bas pour laisser la place au chapeau
+      const square = this.add.rectangle(110, sy, 22, 22, skinColor);
+      this.listContainer.add(square);
+      // Visage et chapeau : lus dans le profil du joueur
+      loadPublicPlayerStats(entry.uid).then(p => {
+        if (!square.active) return; // liste changée entre-temps
+        const g = this.add.graphics().setPosition(110, sy).setScale(0.55);
+        drawCosmetics(g, p.face, p.hat);
+        this.listContainer.add(g);
+      }).catch(err => console.warn("Skin load failed:", err));
 
       // Pseudo
       const pseudo = entry.pseudo || "Anonymous";
@@ -1645,6 +1653,13 @@ this.input.on("pointermove", pointer => {
     try {
       const pd = await loadPublicPlayerStats(entry.uid);
       loadTxt.destroy();
+
+      if (overlay.active) {
+        const g = this.add.graphics()
+          .setPosition(width / 2 - 80, height / 2 - 160).setScale(0.75);
+        drawCosmetics(g, pd.face, pd.hat);
+        elements.push(g);
+      }
 
       // ── Stats générales (mêmes que la scène Statistics) ──
       const statsData = [
