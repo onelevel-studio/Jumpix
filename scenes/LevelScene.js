@@ -19,6 +19,7 @@ import {
   finalizeSnowLayer, createLavaBlock, createExitPortalSpiral
 } from "../utils/gameObjects.js";
 import { attachCosmetics } from "../utils/cosmetics.js";
+import { createParallax } from "../utils/background.js";
 import { burst, dust, ring, confetti } from "../utils/effects.js";
 
 
@@ -38,6 +39,7 @@ export class LevelScene extends Phaser.Scene {
   create() {
     const level = this.cache.json.get(this.levelKey);
 
+    createParallax(this, level.nextScene);
     if (level.nextScene === "World2") createSnow(this);
 
     this.onIce             = false;
