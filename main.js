@@ -10,10 +10,11 @@ import { World1, World2, World3 }    from "./scenes/WorldScenes.js";
 import { LevelEditorScene }  from "./scenes/LevelEditorScene.js";
 import { MinigameScene }     from "./scenes/MinigameScene.js";
 import { AccessoryScene }    from "./scenes/AccessoryScene.js";
+import { SettingsScene }    from "./scenes/SettingsScene.js";
+import { getOpt }            from "./utils/options.js";
 import { applyTheme }        from "./utils/theme.js";
 import { setupMobile }       from "./utils/mobile.js";
 import {
-  SettingsScene,
   CreditsScene,
   Stats,
   ObjectivesScene,
@@ -56,4 +57,6 @@ const config = {
   ]
 };
 
-applyTheme(new Phaser.Game(config));
+const game = new Phaser.Game(config);
+applyTheme(game);
+game.events.once("ready", () => { game.sound.mute = getOpt("mute"); });
