@@ -7,6 +7,14 @@ export const ACCESSORIES = [
   { id: "sleepy", type: "face", label: "Sleepy",     price: 150 },
   { id: "angry",  type: "face", label: "Angry",      price: 200 },
   { id: "shades", type: "face", label: "Sunglasses", price: 300 },
+  { id: "wink",      type: "face", label: "Wink",       price: 200 },
+  { id: "surprised", type: "face", label: "Surprised",  price: 250 },
+  { id: "cyclops",   type: "face", label: "Cyclops",    price: 500 },
+  { id: "love",      type: "face", label: "In love",    price: 700 },
+  { id: "party",     type: "hat",  label: "Party hat",  price: 300 },
+  { id: "tophat",    type: "hat",  label: "Top hat",    price: 600 },
+  { id: "horns",     type: "hat",  label: "Horns",      price: 800 },
+  { id: "halo",      type: "hat",  label: "Halo",       price: 1500 },
   { id: "cap",    type: "hat",  label: "Cap",        price: 250 },
   { id: "santa",  type: "hat",  label: "Santa hat",  price: 400 },
   { id: "crown",  type: "hat",  label: "Crown",      price: 1000 }
@@ -34,7 +42,35 @@ export function drawCosmetics(g, faceId, hatId) {
      .lineBetween(-5, 9, 7, 7);
   }
 
-  if (hatId === "cap") {
+  if (faceId === "wink") {
+    g.fillStyle(0xffffff).fillCircle(-8, -4, 5);
+    g.fillStyle(0x000000).fillCircle(-7, -4, 2.5);
+    g.lineStyle(3, 0xffffff).lineBetween(4, -4, 13, -4).lineBetween(-7, 8, 0, 11).lineBetween(0, 11, 9, 6);
+  } else if (faceId === "surprised") {
+    eyes();
+    g.lineStyle(3, 0xffffff).strokeCircle(0, 9, 5);
+  } else if (faceId === "cyclops") {
+    g.fillStyle(0xffffff).fillCircle(0, -4, 10);
+    g.fillStyle(0x000000).fillCircle(1, -4, 5);
+    g.lineStyle(3, 0xffffff).lineBetween(-7, 11, 7, 11);
+  } else if (faceId === "love") {
+    [-9, 9].forEach(x => g.fillStyle(0xff2d6f).fillCircle(x - 3, -6, 4).fillCircle(x + 3, -6, 4)
+      .fillTriangle(x - 7, -5, x + 7, -5, x, 3));
+    g.lineStyle(3, 0xffffff).beginPath().arc(0, 5, 6, 0.3, Math.PI - 0.3).strokePath();
+  }
+
+  if (hatId === "party") {
+    g.fillStyle(0xff4d9d).fillTriangle(-12, -20, 12, -20, 0, -43);
+    g.fillStyle(0xffd700).fillRect(-7, -30, 14, 4).fillCircle(0, -43, 4);
+  } else if (hatId === "tophat") {
+    g.fillStyle(0x151515).fillRect(-12, -42, 24, 21).fillRect(-20, -24, 40, 5);
+    g.fillStyle(0xd62828).fillRect(-12, -29, 24, 5);
+  } else if (hatId === "horns") {
+    g.fillStyle(0xb00020).fillTriangle(-19, -19, -7, -19, -18, -36)
+     .fillTriangle(19, -19, 7, -19, 18, -36);
+  } else if (hatId === "halo") {
+    g.lineStyle(5, 0xffe066).strokeEllipse(0, -31, 30, 9);
+  } else if (hatId === "cap") {
     g.fillStyle(0x1e66d0).fillRect(-16, -30, 32, 11).fillRect(8, -23, 20, 4);
   } else if (hatId === "santa") {
     g.fillStyle(0xd62828).fillTriangle(-18, -21, 18, -21, 12, -42);
