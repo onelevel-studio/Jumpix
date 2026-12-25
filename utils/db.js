@@ -25,6 +25,10 @@ export const DEFAULTS = {
   face:            "none",
   hat:             "none",
   accessories:     {},
+  gems:            0,
+  tickets:         0,
+  trail:           "none",
+  deathFx:         "none",
   completedLevels: {},
   bestTimes:       {},
   bestRanks:       {}
