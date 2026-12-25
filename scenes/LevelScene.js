@@ -19,6 +19,7 @@ import {
   finalizeSnowLayer, createLavaBlock, createExitPortalSpiral
 } from "../utils/gameObjects.js";
 import { attachCosmetics } from "../utils/cosmetics.js";
+import { getOpt } from "../utils/options.js";
 import { createParallax } from "../utils/background.js";
 import { burst, dust, ring, confetti } from "../utils/effects.js";
 
@@ -141,7 +142,7 @@ export class LevelScene extends Phaser.Scene {
 
     this.player = this.physics.add.sprite(level.playerStart.x, level.playerStart.y, "player");
     this.player.setBounce(0.2).setCollideWorldBounds(true);
-    attachCosmetics(this, this.player);
+    if (getOpt("cosmetics")) attachCosmetics(this, this.player);
 
     // ── Sortie ──
     this.blueCircle = createBlueCircle(this, level.blueCircle.x, level.blueCircle.y);
@@ -481,7 +482,7 @@ export class LevelScene extends Phaser.Scene {
     this.isDead = true;
     this.sound.play("dead", { volume: gameVolume });
     burst(this, this.player.x, this.player.y, colorPlayer, 24, 110);
-    this.cameras.main.shake(200, 0.01);
+    if (getOpt("shake")) this.cameras.main.shake(200, 0.01);
     this.player.body.enable = false;
     this.player.setAlpha(0);
     this.time.delayedCall(450, () => this._recordDeath());
