@@ -21,7 +21,8 @@ import {
 import { attachCosmetics } from "../utils/cosmetics.js";
 import { getOpt } from "../utils/options.js";
 import { createParallax } from "../utils/background.js";
-import { burst, dust, ring, confetti } from "../utils/effects.js";
+import { burst, dust, ring, confetti, attachTrail, deathEffect } from "../utils/effects.js";
+import { trail, deathFx } from "../globals.js";
 
 
 export class LevelScene extends Phaser.Scene {
@@ -142,7 +143,10 @@ export class LevelScene extends Phaser.Scene {
 
     this.player = this.physics.add.sprite(level.playerStart.x, level.playerStart.y, "player");
     this.player.setBounce(0.2).setCollideWorldBounds(true);
-    if (getOpt("cosmetics")) attachCosmetics(this, this.player);
+    if (getOpt("cosmetics")) {
+      attachCosmetics(this, this.player);
+      attachTrail(this, this.player, trail);
+    }
 
     // ── Sortie ──
     this.blueCircle = createBlueCircle(this, level.blueCircle.x, level.blueCircle.y);
@@ -481,7 +485,8 @@ export class LevelScene extends Phaser.Scene {
     if (this.isDead) return;
     this.isDead = true;
     this.sound.play("dead", { volume: gameVolume });
-    burst(this, this.player.x, this.player.y, colorPlayer, 24, 110);
+    deathEffect(this, this.player.x, this.player.y, colorPlayer,
+      getOpt("cosmetics") ? deathFx : "none");
     if (getOpt("shake")) this.cameras.main.shake(200, 0.01);
     this.player.body.enable = false;
     this.player.setAlpha(0);
