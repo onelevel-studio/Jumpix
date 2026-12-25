@@ -15,6 +15,7 @@ import { gameVolume, keyboardLayout, colorPlayer } from "../globals.js";
 import { createPlatform, createTouchPad } from "../utils/gameObjects.js";
 import { isMobile } from "../utils/mobile.js";
 import { attachCosmetics } from "../utils/cosmetics.js";
+import { burst } from "../utils/effects.js";
 
 const PLAYER_SIZE   = 40;
 const JUMP_VELOCITY = -330;
@@ -301,6 +302,9 @@ export class MinigameScene extends Phaser.Scene {
     }
 
     this.sound.play("kill", { volume: gameVolume });
+    const loser = winner === 1 ? this.player2 : this.player1;
+    burst(this, loser.x, loser.y, winner === 1 ? P2_COLOR : colorPlayer);
+    this.cameras.main.shake(150, 0.008);
 
     // Petit effet de victoire : bounce du gagnant avant le reset
     const winnerSprite = winner === 1 ? this.player1 : this.player2;
