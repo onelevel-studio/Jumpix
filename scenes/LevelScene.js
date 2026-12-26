@@ -11,6 +11,7 @@ import {
 } from "../globals.js";
 import { checkObjectives }   from "../utils/helpers.js";
 import { save, saveLeaderboard } from "../utils/db.js";
+import { callWorker } from "../utils/worker.js";
 import { isMobile } from "../utils/mobile.js";
 import {
   createPlatform, createIcePlatform, createRedTriangle,
@@ -250,10 +251,7 @@ export class LevelScene extends Phaser.Scene {
         x: this.blueCircle.x, y: this.blueCircle.y,
         scale: 0.3, angle: 720, duration: 800, ease: "Cubic.easeInOut",
         onComplete: async () => {
-          const reward    = level.reward || 0;
-          const newCoins  = playerCoins + reward;
-          setPlayerCoins(newCoins);
-          if (reward > 0) await save.coins(newCoins)?.catch(console.warn);
+          await this._claimReward();
 
           // Marquer ce niveau comme terminé (pas pour les niveaux éditeur)
           if (this.levelKey !== "__editorLevel__") {
@@ -292,6 +290,31 @@ export class LevelScene extends Phaser.Scene {
     // ── Tutoriel double saut (Level1 uniquement) ──
     if (this.levelKey === "Level1") {
       this._showDoubleJumpTutorial();
+    }
+  }
+
+  // ── Récompense (gérée par le Worker) ─────────────────
+  // La partie reste ouverte après une mort : un seul appel par niveau.
+  _startRun() {
+    if (this.levelKey === "__editorLevel__") return;
+    if (this.registry.get("run")?.level === this.levelKey) return;
+    const level = this.levelKey;
+    const ready = callWorker("debut", { level })
+      .then(() => true)
+      .catch(err => { console.warn("Run start failed:", err); this.registry.remove("run"); return false; });
+    this.registry.set("run", { level, ready });
+  }
+
+  async _claimReward() {
+    const run = this.registry.get("run");
+    if (run?.level !== this.levelKey) return;
+    this.registry.remove("run");
+    if (!await run.ready) return;
+    try {
+      const result = await callWorker("fin", { level: this.levelKey });
+      setPlayerCoins(result.playerCoins);
+    } catch (err) {
+      console.warn("Reward failed:", err);
     }
   }
 
@@ -540,6 +563,7 @@ export class LevelScene extends Phaser.Scene {
     // ⏱ Démarrer le chrono à la première action
     if (this.startTime === null && (left || right || up)) {
       this.startTime = this.time.now;
+      this._startRun();
     }
 
     if (this.transitioning && this.finalTime !== null) {
