@@ -3,6 +3,7 @@ import { gameVolume, playerCoins, colorPlayer, face, hat,
          setPlayerCoins, setFace, setHat } from "../globals.js";
 import { ACCESSORIES, attachCosmetics } from "../utils/cosmetics.js";
 import { saveFields, loadPlayerData } from "../utils/db.js";
+import { callWorker } from "../utils/worker.js";
 import { showNotEnoughCoinsPopup } from "../utils/helpers.js";
 
 export class AccessoryScene extends Phaser.Scene {
@@ -42,18 +43,27 @@ export class AccessoryScene extends Phaser.Scene {
       });
   }
 
-  choose(item, owned, equipped) {
+  async choose(item, owned, equipped) {
+    if (this.buying) return;
     const pd = this.playerData;
     const fields = {};
     if (!owned) {
       const coins = pd.playerCoins ?? playerCoins;
       if (coins < item.price) return showNotEnoughCoinsPopup(this);
-      pd.playerCoins = coins - item.price;
-      setPlayerCoins(pd.playerCoins);
-      // copie : ne pas modifier l'objet partagé avec DEFAULTS
-      pd.accessories = { ...pd.accessories, [item.id]: true };
-      fields.playerCoins = pd.playerCoins;
-      fields[`accessories.${item.id}`] = true;
+      this.buying = true;
+      try {
+        const result = await callWorker("achat", { article: `accessory:${item.id}` });
+        pd.playerCoins = result.playerCoins;
+        setPlayerCoins(pd.playerCoins);
+        // copie : ne pas modifier l'objet partagé avec DEFAULTS
+        pd.accessories = { ...pd.accessories, [item.id]: true };
+      } catch (err) {
+        console.warn("Purchase failed:", err);
+        return;
+      } finally {
+        this.buying = false;
+      }
+      if (!this.scene.isActive()) return;
     }
     const value = equipped ? "none" : item.id;
     (item.type === "face" ? setFace : setHat)(value);
