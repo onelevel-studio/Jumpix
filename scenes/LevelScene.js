@@ -253,7 +253,7 @@ export class LevelScene extends Phaser.Scene {
           const reward    = level.reward || 0;
           const newCoins  = playerCoins + reward;
           setPlayerCoins(newCoins);
-          if (reward > 0) await save.coins(newCoins);
+          if (reward > 0) await save.coins(newCoins)?.catch(console.warn);
 
           // Marquer ce niveau comme terminé (pas pour les niveaux éditeur)
           if (this.levelKey !== "__editorLevel__") {
