@@ -3,6 +3,8 @@ import { SHOP_PAGES, gameVolume, colorPlayer, trail, deathFx, setTrail, setDeath
 import { EFFECTS, attachTrail, deathEffect, burst, confetti } from "../utils/effects.js";
 import { ACCESSORIES } from "../utils/cosmetics.js";
 import { loadPlayerData, saveFields } from "../utils/db.js";
+import { callWorker } from "../utils/worker.js";
+
 
 const RARITIES = [
   { name: "COMMON",    color: 0x9aa0a6, coins: 30,  gems: 2,  item: 0.1 },
@@ -67,14 +69,23 @@ export class EffectsScene extends RewardScene {
     });
   }
 
-  choose(item, owned, equipped) {
+  async choose(item, owned, equipped) {
+    if (this.buying) return;
     const d = this.playerData, fields = {};
     if (!owned) {
       if ((d.gems ?? 0) < item.price) return this.button(400, 575, "Not enough gems 💎", () => {}, "#8a3344");
-      d.gems -= item.price;
-      d.accessories = { ...d.accessories, [item.id]: true };
-      fields.gems = d.gems;
-      fields[`accessories.${item.id}`] = true;
+      this.buying = true;
+      try {
+        const result = await callWorker("achat", { article: `effect:${item.id}` });
+        d.gems = result.gems;
+        d.accessories = { ...d.accessories, [item.id]: true };
+      } catch (err) {
+        console.warn("Purchase failed:", err);
+        return;
+      } finally {
+        this.buying = false;
+      }
+      if (!this.scene.isActive()) return;
     }
     const value = equipped ? "none" : item.id;
     (item.type === "trail" ? setTrail : setDeathFx)(value);
@@ -104,62 +115,36 @@ export class ChestScene extends RewardScene {
         this.label(x, 200, title, 26).setOrigin(0.5),
         this.add.rectangle(x, 290, 110, 75, color).setStrokeStyle(5, 0xffd700),
         this.label(x, 375, help, 17, "#b8c4e0").setOrigin(0.5),
-        this.button(x, 440, `Open · ${cost} 🎟️`, () => this.buy(cost, start))
+        this.button(x, 440, `Open · ${cost} 🎟️`, () => this.buy(cost, start ? "premium" : "classic"))
       ]);
     });
   }
 
-  // Le résultat est tiré et enregistré AVANT l'animation :
-  // quitter ou recharger ne permet ni de retirer au sort ni de perdre le lot.
-  buy(cost, start) {
+  // Le serveur tire et enregistre le lot AVANT l'animation
+  async buy(cost, type) {
     const d = this.playerData;
     if (this.busy) return;
-    if ((d.tickets ?? 0) < cost) {
-      this.view.add(this.label(400, 530, "Not enough tickets 🎟️", 22, "#ff8a8a").setOrigin(0.5));
-      return;
-    }
+    const fail = text => this.view.add(this.label(400, 530, text, 22, "#ff8a8a").setOrigin(0.5));
+    if ((d.tickets ?? 0) < cost) return fail("Not enough tickets 🎟️");
     this.busy = true;
 
-    const steps = [start];
-    for (let i = 0, r = start; i < 4; i++) {
-      if (r < 4 && Math.random() < UPGRADE[r]) r++;
-      steps.push(r);
+    let result;
+    try {
+      result = await callWorker("coffre", { type });
+    } catch (err) {
+      console.warn("Chest failed:", err);
+      this.busy = false;
+      if (this.scene.isActive()) fail("Could not open the chest, try again");
+      return;
     }
-    const r = steps[4], info = RARITIES[r];
-    const colors = SHOP_PAGES.flat().filter(c => c.price > 0 && !d.skins?.[c.key])
-      .map(c => ({ skin: c.key, label: `${c.label} color`,
-        rar: c.price <= 150 ? 0 : c.price <= 400 ? 1 : c.price <= 800 ? 2 : c.price <= 1200 ? 3 : 4 }));
-    const items = [...ACCESSORIES.map(a => ({ ...a, rar: Math.min(4, Math.floor(a.price / 250)) })), ...EFFECTS]
-      .filter(a => !d.accessories?.[a.id]);
-    let pool = [...items, ...colors].filter(a => a.rar <= r);
-    const best = Math.max(...pool.map(a => a.rar)); // le plus rare que ce coffre permet
-    pool = pool.filter(a => a.rar === best);
 
-    d.tickets -= cost;
-    const fields = { tickets: d.tickets };
-    let reward;
-    if (pool.length && Math.random() < info.item) {
-      const item = Phaser.Utils.Array.GetRandom(pool);
-      if (item.skin) {
-        d.skins = { ...d.skins, [item.skin]: true };
-        fields[`skins.${item.skin}`] = true;
-      } else {
-        d.accessories = { ...d.accessories, [item.id]: true };
-        fields[`accessories.${item.id}`] = true;
-      }
-      reward = `New cosmetic:\n${item.label}!`;
-    } else if (Math.random() < 0.5) {
-      d.gems = (d.gems ?? 0) + info.gems;
-      fields.gems = d.gems;
-      reward = `+${info.gems} 💎`;
-    } else {
-      d.playerCoins = (d.playerCoins ?? 0) + info.coins;
-      setPlayerCoins(d.playerCoins);
-      fields.playerCoins = d.playerCoins;
-      reward = `+${info.coins} 💰`;
-    }
-    this.save(fields);
-    this.animate(steps, reward);
+    d.tickets = result.tickets;
+    d.gems = result.gems;
+    d.playerCoins = result.playerCoins;
+    setPlayerCoins(d.playerCoins);
+    if (result.item?.skin) d.skins = { ...d.skins, [result.item.skin]: true };
+    else if (result.item) d.accessories = { ...d.accessories, [result.item.id]: true };
+    if (this.scene.isActive()) this.animate(result.steps, result.label);
   }
 
   animate(steps, reward) {
