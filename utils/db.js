@@ -127,7 +127,6 @@ export async function saveFields(fields) {
 //   - les entrées leaderboards/{level}/entries/{uid} pour chaque niveau
 //     (sinon les anciens records restent associés à l'ancien uid et ne
 //     sont plus reconnus comme "les miens" → plus de surlignage doré)
-//   - les ghost runs players/{uid}/ghostRuns/{level}
 //
 // Retourne true si une migration du document principal a eu lieu.
 export async function migrateGuestData(oldUid, newUid) {
@@ -162,23 +161,6 @@ export async function migrateGuestData(oldUid, newUid) {
     }
   }));
 
-  // ── Migrer les ghost runs ──
-  await Promise.all(ALL_LEVELS.map(async levelKey => {
-    try {
-      const oldGhostRef = doc(db, "players", oldUid, "ghostRuns", levelKey);
-      const oldGhostSnap = await getDoc(oldGhostRef);
-      if (!oldGhostSnap.exists()) return;
-
-      const newGhostRef = doc(db, "players", newUid, "ghostRuns", levelKey);
-      const newGhostSnap = await getDoc(newGhostRef);
-      if (newGhostSnap.exists()) return;
-
-      await setDoc(newGhostRef, oldGhostSnap.data());
-    } catch (err) {
-      console.warn(`Ghost run migration failed for ${levelKey}:`, err);
-    }
-  }));
-
   return true;
 }
 
@@ -205,26 +187,6 @@ export function skinOwned(playerData, key) {
 
 
 
-export async function saveGhostRun(levelKey, timeMs, frames) {
-  const user = getCurrentUser();
-  if (!user) return;
-
-  // N'écrire que si c'est un nouveau record
-  const ghostRef = doc(db, "players", user.uid, "ghostRuns", levelKey);
-  const snap     = await getDoc(ghostRef);
-  if (snap.exists() && snap.data().timeMs <= timeMs) return; // pas mieux
-
-  await setDoc(ghostRef, { timeMs, frames });
-}
-
-export async function loadGhostRun(levelKey) {
-  const user = getCurrentUser();
-  if (!user) return null;
-
-  const ghostRef = doc(db, "players", user.uid, "ghostRuns", levelKey);
-  const snap     = await getDoc(ghostRef);
-  return snap.exists() ? snap.data() : null;
-}
 export async function resetAccount() {
   const ref = playerRef();
   if (!ref) return;
