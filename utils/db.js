@@ -9,7 +9,7 @@
 import { db, getCurrentUser } from "./firebase.js";
 import {
   doc, getDoc, setDoc, updateDoc,
-  collection, getDocs, query, orderBy, limit, where
+  collection, getDocs, query, orderBy, limit, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const DEFAULTS = {
@@ -168,7 +168,7 @@ export async function migrateGuestData(oldUid, newUid) {
 export const save = {
   volume:        v      => saveFields({ gameVolume: v }),
   keyboard:      v      => saveFields({ keyboardLayout: v }),
-  coins:         v      => saveFields({ playerCoins: v }),
+  coins:         v      => saveFields({ playerCoins: v, coinsAt: serverTimestamp() }),
   dead:          v      => saveFields({ dead: v }),
   kill:          v      => saveFields({ kill: v }),
   party:         v      => saveFields({ party: v }),
