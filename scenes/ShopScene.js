@@ -9,6 +9,7 @@ import {
 
 import { normalizeKeyToHex, showNotEnoughCoinsPopup } from "../utils/helpers.js";
 import { save, skinOwned, loadPlayerData, updateLeaderboardColor } from "../utils/db.js";
+import { callWorker } from "../utils/worker.js";
 
 export class ShopScene extends Phaser.Scene {
   constructor() {
@@ -171,19 +172,21 @@ export class ShopScene extends Phaser.Scene {
       showNotEnoughCoinsPopup(this);
       return;
     }
-    this.sound.play("buy", { volume: gameVolume });
-
-
-    const newCoins = currentCoins - price;
-
-    setPlayerCoins(newCoins);
-    pd.playerCoins = newCoins;
-
-    if (!pd.skins) pd.skins = {};
-    pd.skins[colorKey] = true;
-
-    await save.coins(newCoins);
-    await save.skin(colorKey, true);
+    if (this.buying) return;
+    this.buying = true;
+    try {
+      const result = await callWorker("achat", { article: `color:${colorKey}` });
+      pd.playerCoins = result.playerCoins;
+      setPlayerCoins(result.playerCoins);
+      pd.skins = { ...pd.skins, [colorKey]: true };
+      this.sound.play("buy", { volume: gameVolume });
+    } catch (err) {
+      console.warn("Purchase failed:", err);
+      return;
+    } finally {
+      this.buying = false;
+    }
+    if (!this.scene.isActive()) return;
 
     this.scene.restart({
       page: this.page,
