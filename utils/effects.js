@@ -48,7 +48,7 @@ export const EFFECTS = [
   { id: "snow",     type: "trail",   label: "Snow trail",    price: 30,  rar: 1 },
   { id: "flames",   type: "trail",   label: "Flame trail",   price: 60,  rar: 2 },
   { id: "rainbow",  type: "trail",   label: "Rainbow trail", price: 120, rar: 4 },
-  { id: "party",    type: "deathFx", label: "Confetti death", price: 25, rar: 1 },
+  { id: "confetti", type: "deathFx", label: "Confetti death", price: 25, rar: 1 },
   { id: "ghost",    type: "deathFx", label: "Ghost death",   price: 50,  rar: 2 },
   { id: "firework", type: "deathFx", label: "Firework death", price: 90, rar: 3 }
 ];
@@ -75,7 +75,7 @@ export function attachTrail(scene, sprite, id) {
 }
 
 export function deathEffect(scene, x, y, color, id) {
-  if (id === "party") {
+  if (id === "confetti") {
     TRAILS.rainbow.forEach((c, i) => burst(scene, x, y, c, 8, 60 + i * 20));
   } else if (id === "firework") {
     [0, 120, 240].forEach((delay, i) => scene.time.delayedCall(delay,
