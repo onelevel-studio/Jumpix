@@ -249,6 +249,7 @@ export async function saveLeaderboard(levelKey, timeMs) {
       colorPlayer: (await getDoc(playerRef()))?.data()?.colorPlayer ?? 0xAA66CC,
       timeMs
     });
+    clearLeaderboardCache();
   }
 
   // Calculer le rang actuel (après écriture), en départageant les
@@ -279,7 +280,26 @@ export async function saveLeaderboard(levelKey, timeMs) {
 // Acceptable tant que le nombre de niveaux reste modéré ; à réévaluer
 // (cache, Cloud Function programmée, etc.) si ça devient un problème de
 // coût ou de latence.
+// ── Cache du classement global (mémoire du navigateur) ────
+const CACHE_KEY = "jumpix_global_leaderboard";
+const CACHE_MS  = 5 * 60 * 1000; // 5 minutes
+
+function clearLeaderboardCache() {
+  try { localStorage.removeItem(CACHE_KEY); } catch {}
+}
+
 export async function loadGlobalLeaderboard() {
+  try {
+    const cache = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (cache && Date.now() - cache.date < CACHE_MS) return cache.list;
+  } catch {}
+
+  const list = await computeGlobalLeaderboard();
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ date: Date.now(), list })); } catch {}
+  return list;
+}
+
+async function computeGlobalLeaderboard() {
   const totals = {}; // uid -> { uid, pseudo, colorPlayer, totalPoints }
 
   await Promise.all(ALL_LEVELS.map(async levelKey => {
@@ -333,6 +353,7 @@ export async function updateLeaderboardColor(colorPlayer) {
       await updateDoc(entryRef, { colorPlayer });
     }
   }));
+  clearLeaderboardCache();
 }
 
 // ── Met à jour le pseudo dans toutes les entrées classement existantes ──
@@ -350,6 +371,7 @@ export async function updateLeaderboardPseudo(pseudo) {
       await updateDoc(entryRef, { pseudo });
     }
   }));
+  clearLeaderboardCache();
 }
 // ── Stats publiques d'un joueur (vue depuis le leaderboard) ──
 export async function loadPublicPlayerStats(uid) {
