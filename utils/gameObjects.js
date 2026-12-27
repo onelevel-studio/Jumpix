@@ -158,27 +158,42 @@ export function createIcePlatform(scene, x, y, widthInPx, heightInPx = 40) {
 export function createRedTriangle(scene, x, y, orientation = "up") {
   const size   = 40;
   const height = Math.sqrt(3) / 2 * size;
-  const key    = `triangle-${x}-${y}-${orientation}`;
+  const key    = `spike-${orientation}`;
 
-  const gfx = scene.add.graphics();
-  gfx.fillStyle(0xFF0000, 1);
-  gfx.beginPath();
+  if (!scene.textures.exists(key)) {
+    const P = (px, py) => ({ x: px, y: py });
+    // [pointe, base 1, base 2] : la base 2 est le côté à l'ombre
+    const [tip, b1, b2] = {
+      up:    [P(size / 2, 0),      P(0, height), P(size, height)],
+      down:  [P(size / 2, height), P(0, 0),      P(size, 0)],
+      left:  [P(0, size / 2),      P(height, 0), P(height, size)],
+      right: [P(height, size / 2), P(0, 0),      P(0, size)]
+    }[orientation];
 
-  if      (orientation === "up")    { gfx.moveTo(size / 2, 0);      gfx.lineTo(0, height);  gfx.lineTo(size, height); }
-  else if (orientation === "down")  { gfx.moveTo(size / 2, height); gfx.lineTo(0, 0);       gfx.lineTo(size, 0); }
-  else if (orientation === "left")  { gfx.moveTo(0, size / 2);      gfx.lineTo(height, 0);  gfx.lineTo(height, size); }
-  else if (orientation === "right") { gfx.moveTo(height, size / 2); gfx.lineTo(0, 0);       gfx.lineTo(0, size); }
+    const center = P((tip.x + b1.x + b2.x) / 3, (tip.y + b1.y + b2.y) / 3);
+    const mix    = (a, b, t) => P(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+    const inner  = [tip, b1, b2].map(pt => mix(pt, center, 0.14));
+    const mid    = mix(inner[1], inner[2], 0.5);
 
-  gfx.closePath();
-  gfx.fillPath();
+    const gfx  = scene.add.graphics();
+    const draw = (color, alpha, p1, p2, p3) => {
+      gfx.fillStyle(color, alpha);
+      gfx.fillTriangle(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+    };
 
-  if (orientation === "left" || orientation === "right") {
-    gfx.generateTexture(key, height, size);
-  } else {
-    gfx.generateTexture(key, size, height);
+    draw(0x7A0000, 1, tip, b1, b2);                       // contour
+    draw(0xFF1A1A, 1, inner[0], inner[1], inner[2]);      // face éclairée
+    draw(0xB80000, 1, inner[0], mid, inner[2]);           // face à l'ombre
+    draw(0xFFAAAA, 0.9, inner[0],                         // reflet
+         mix(inner[1], center, 0.12), mix(inner[1], center, 0.5));
+
+    if (orientation === "left" || orientation === "right") {
+      gfx.generateTexture(key, height, size);
+    } else {
+      gfx.generateTexture(key, size, height);
+    }
+    gfx.destroy();
   }
-
-  gfx.destroy();
 
   const triangle = scene.spikes.create(x, y, key);
 
@@ -365,12 +380,23 @@ export function createLavaBlock(scene, x, y) {
 // ── Ennemis mobiles ───────────────────────────────────────
 export function createRedCircle(scene, x, y, riseAmount = 100, direction = "up") {
   const radius = 10;
-  const gfx    = scene.add.graphics();
-  gfx.fillStyle(0xFF0000, 1);
-  gfx.fillCircle(radius, radius, radius);
-  const key = `redCircle-${x}-${y}`;
-  gfx.generateTexture(key, radius * 2, radius * 2);
-  gfx.destroy();
+  const key    = "redCircle-shiny";
+
+  if (!scene.textures.exists(key)) {
+    const gfx  = scene.add.graphics();
+    const disc = (color, alpha, cx, cy, r) => {
+      gfx.fillStyle(color, alpha);
+      gfx.fillCircle(cx, cy, r);
+    };
+    disc(0x6A0000, 1, 10, 10, 10);        // contour et ombre
+    disc(0xB80000, 1, 9.5, 9.5, 8.8);
+    disc(0xFF1A1A, 1, 8.5, 8.5, 7);       // zone éclairée
+    disc(0xFF6666, 1, 7, 7, 4);
+    disc(0xFFFFFF, 0.9, 6, 6, 2);         // reflet
+    disc(0xFF5555, 0.7, 13.5, 14, 1.5);   // lumière renvoyée en bas
+    gfx.generateTexture(key, radius * 2, radius * 2);
+    gfx.destroy();
+  }
 
   const circle = scene.physics.add.sprite(x, y, key);
   circle.setCircle(radius);
