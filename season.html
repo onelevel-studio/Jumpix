@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumpix : saisons</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: sans-serif; max-width: 320px; margin: 40px auto; padding: 0 16px; }
+  input, button { width: 100%; box-sizing: border-box; padding: 10px; margin: 5px 0; }
+</style>
+</head>
+<body>
+<h1>Lancer une saison</h1>
+<input id="email" type="email" placeholder="E-mail admin">
+<input id="password" type="password" placeholder="Mot de passe">
+<input id="name" maxlength="25" placeholder="Nom de la saison">
+<input id="title" maxlength="25" placeholder="Titre exclusif">
+<input id="cosmetic" placeholder="Identifiant de la cosmétique">
+<button id="go">Lancer (30 jours)</button>
+<p id="msg"></p>
+<script type="module">
+  import { loginWithEmail } from "./utils/firebase.js";
+  import { callWorker } from "./utils/worker.js";
+  import { EXCLUSIVES } from "./utils/cosmetics.js";
+  const $ = id => document.getElementById(id);
+  $("go").onclick = async () => {
+    const cosmetic = $("cosmetic").value.trim();
+    if (!EXCLUSIVES.some(c => c.id === cosmetic))
+      return $("msg").textContent = "Cette cosmétique n'est pas dans EXCLUSIVES.";
+    if (!confirm("Lancer la saison ?")) return;
+    try {
+      await loginWithEmail($("email").value, $("password").value);
+      const r = await callWorker("saison", { name: $("name").value, title: $("title").value, cosmetic });
+      $("msg").textContent = "Saison lancée jusqu'au " + new Date(r.end).toLocaleDateString("fr-FR");
+    } catch (err) { $("msg").textContent = err.message; }
+  };
+</script>
+</body>
+</html>
