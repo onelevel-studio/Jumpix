@@ -253,6 +253,9 @@ export class World3 extends Phaser.Scene {
   constructor() { super("World3"); }
 
   create() {
+    // Remise à zéro du bouvier à chaque entrée dans la scène
+    this.bouvier = null;
+
     this.add.text(400, 80, "World 3", { fontSize: "50px", color: "#ffffff" }).setOrigin(0.5);
     this.add.text(780, 20, `💰 ${playerCoins}`, {
       fontSize: "28px", color: "#ffff00"
@@ -286,5 +289,93 @@ export class World3 extends Phaser.Scene {
     ];
     renderLevelList(this, col1W3, 200, 260, allW3);
     renderLevelList(this, col2W3, 550, 260, allW3);
+
+    // ── Easter egg : taper "acacia" ──
+    let saisie = "";
+    this.input.keyboard.on("keydown", event => {
+      if (event.key.length !== 1) return;
+
+      saisie = (saisie + event.key.toLowerCase()).slice(-6);
+
+      if (saisie === "acacia") {
+        saisie = "";
+        this._easterEggAcacia();
+      }
+    });
+  }
+
+  // ── Easter egg : bouvier bernois qui traverse l'écran ──
+  _easterEggAcacia() {
+    if (this.bouvier?.active) return; // un seul chien à la fois
+
+    const { width, height } = this.scale;
+    const NOIR = 0x1c1c1c, FEU = 0xc46a22, BLANC = 0xffffff;
+
+    // Pattes (pivot à la hanche)
+    const pattes = [-40, -25, 30, 45].map(x => this._patte(x, 12));
+
+    // Queue
+    const queue = this.add.graphics();
+    queue.fillStyle(NOIR);
+    queue.fillCircle(-62, -10, 14);
+    queue.fillCircle(-74, -22, 12);
+    queue.fillCircle(-82, -34, 10);
+    queue.fillStyle(BLANC);
+    queue.fillCircle(-86, -43, 7);
+
+    // Corps et tête (le chien regarde vers la droite)
+    const g = this.add.graphics();
+    g.fillStyle(NOIR);
+    g.fillEllipse(0, 0, 130, 65);
+    g.fillStyle(BLANC);
+    g.fillEllipse(48, 8, 32, 44);      // poitrail
+    g.fillStyle(NOIR);
+    g.fillCircle(68, -30, 28);         // tête
+    g.fillStyle(FEU);
+    g.fillEllipse(82, -18, 30, 24);    // joue
+    g.fillCircle(80, -43, 5);          // sourcil
+    g.fillStyle(BLANC);
+    g.fillEllipse(94, -20, 28, 20);    // museau
+    g.fillTriangle(78, -56, 92, -24, 84, -22); // liste blanche
+    g.fillStyle(NOIR);
+    g.fillCircle(107, -25, 6);         // truffe
+    g.fillCircle(80, -34, 4);          // œil
+    g.fillEllipse(55, -32, 20, 36);    // oreille
+    g.fillStyle(0xff8fa3);
+    g.fillEllipse(96, -6, 9, 15);      // langue
+
+    this.bouvier = this.add.container(-130, height - 70,
+      [pattes[0], pattes[2], queue, g, pattes[1], pattes[3]]).setDepth(10);
+
+    // Course des pattes
+    pattes.forEach((p, i) => {
+      p.angle = i % 2 ? 35 : -35;
+      this.tweens.add({ targets: p, angle: -p.angle, duration: 140, yoyo: true, repeat: -1 });
+    });
+
+    // Petits bonds
+    this.tweens.add({ targets: this.bouvier, y: height - 82, duration: 140, yoyo: true, repeat: -1 });
+
+    // Traversée de l'écran
+    this.tweens.add({
+      targets: this.bouvier,
+      x: width + 130,
+      duration: 3500,
+      onComplete: () => {
+        this.tweens.killTweensOf([this.bouvier, ...pattes]);
+        this.bouvier.destroy();
+      }
+    });
+  }
+
+  _patte(x, y) {
+    const g = this.add.graphics().setPosition(x, y);
+    g.fillStyle(0x1c1c1c);
+    g.fillRoundedRect(-7, 0, 14, 26, 6);
+    g.fillStyle(0xc46a22);
+    g.fillRect(-6, 22, 12, 14);
+    g.fillStyle(0xffffff);
+    g.fillEllipse(2, 39, 18, 11);
+    return g;
   }
 }
