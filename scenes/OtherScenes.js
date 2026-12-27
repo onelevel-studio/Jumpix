@@ -986,6 +986,14 @@ export class CreditsScene extends Phaser.Scene {
     this.add.text(width / 2, height - 22, "tap to skip", {
       fontSize: "13px", color: "#5D6980"
     }).setOrigin(0.5).setDepth(6);
+    // ── Easter egg discret ───────────────────────────────
+  this.add.text(width - 12, height - 12, "v1.5", {
+    fontSize: "9px",
+    color: "#27344A",
+    fontStyle: "normal"
+  })
+.setOrigin(1, 1)
+.setDepth(6);
 
     this.scrollSpeed = 50;
     this.input.once("pointerdown", () => {
