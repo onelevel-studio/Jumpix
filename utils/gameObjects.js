@@ -448,15 +448,55 @@ export function createRedSquare(x, y, scene, distance = 100, direction = "right"
   return square;
 }
 
-// ── Sortie (cercle bleu) ──────────────────────────────────
-export function createBlueCircle(scene, x, y) {
-  const radius = 20;
-  const gfx    = scene.add.graphics();
-  gfx.fillStyle(0x0000FF, 1);
-  gfx.fillCircle(radius, radius, radius);
-  const key = `blueCircle-${x}-${y}`;
+// ── Sortie (portail en spirale) ───────────────────────────
+// Dessine des bras en spirale centrés dans une texture carrée.
+function getSpiralTexture(scene, key, radius, arms, colors, width) {
+  if (scene.textures.exists(key)) return key;
+  const gfx = scene.add.graphics();
+  const STEPS = 24;
+
+  for (let a = 0; a < arms; a++) {
+    for (let i = 0; i < STEPS; i++) {
+      const t     = i / STEPS;                 // 0 = centre, 1 = bord
+      const angle = (a / arms) * Math.PI * 2 + t * Math.PI * 1.6;
+      const r     = 2 + t * (radius - 4);
+      gfx.fillStyle(colors[a % colors.length], 1 - t * 0.6);
+      gfx.fillCircle(radius + Math.cos(angle) * r, radius + Math.sin(angle) * r,
+                     width * (1 - t * 0.6));
+    }
+  }
+
   gfx.generateTexture(key, radius * 2, radius * 2);
   gfx.destroy();
+  return key;
+}
+
+export function createBlueCircle(scene, x, y) {
+  const radius = 20;
+  const key    = "portal-core";
+
+  if (!scene.textures.exists(key)) {
+    const gfx = scene.add.graphics();
+    gfx.fillStyle(0x0000FF, 1);
+    gfx.fillCircle(radius, radius, radius);
+    gfx.fillStyle(0x10106E, 1);
+    gfx.fillCircle(radius, radius, radius - 3);
+
+    // Bras de la spirale à l'intérieur du disque
+    for (let a = 0; a < 3; a++) {
+      for (let i = 0; i < 24; i++) {
+        const t     = i / 24;
+        const angle = (a / 3) * Math.PI * 2 + t * Math.PI * 1.8;
+        gfx.fillStyle(t < 0.4 ? 0xCCF6FF : 0x33AAFF, 1);
+        gfx.fillCircle(radius + Math.cos(angle) * t * 16,
+                       radius + Math.sin(angle) * t * 16, 3 - t * 1.8);
+      }
+    }
+    gfx.fillStyle(0xFFFFFF, 1);
+    gfx.fillCircle(radius, radius, 3);
+    gfx.generateTexture(key, radius * 2, radius * 2);
+    gfx.destroy();
+  }
 
   const circle = scene.physics.add.sprite(x, y, key);
   circle.setCircle(radius);
@@ -467,71 +507,57 @@ export function createBlueCircle(scene, x, y) {
     targets: circle, y: circle.y - 5,
     duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut"
   });
+  scene.tweens.add({ targets: circle, angle: -360, duration: 2200, repeat: -1 });
 
   return circle;
 }
 
-// ── Particules en spirale autour de la sortie ─────────────
-// Effet purement visuel : un halo de petites particules bleues qui
-// tournent en continu autour du portail, avec un rayon qui oscille
-// pour donner une impression de spirale vivante (aucune interaction
-// physique avec le joueur, c'est le cercle bleu lui-même qui déclenche
-// la sortie).
+// ── Halo et particules aspirées autour de la sortie ───────
+// Effet purement visuel : c'est le cercle qui déclenche la sortie.
 export function createExitPortalSpiral(scene, x, y) {
-  const key = "portal-spark";
+  const halo = scene.add.image(x, y,
+    getSpiralTexture(scene, "portal-halo", 36, 5, [0x3377FF, 0x8855FF], 4)
+  ).setAlpha(0.65);
+  scene.tweens.add({ targets: halo, angle: -360, duration: 3500, repeat: -1 });
+  scene.tweens.add({
+    targets: halo, scale: 1.15,
+    duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut"
+  });
 
+  const key = "portal-spark";
   if (!scene.textures.exists(key)) {
     const gfx = scene.add.graphics();
-    gfx.fillStyle(0x0000FF, 1);
+    gfx.fillStyle(0x3399FF, 1);
     gfx.fillCircle(3, 3, 3);
-    gfx.fillStyle(0x9999FF, 0.9);
+    gfx.fillStyle(0xFFFFFF, 0.9);
     gfx.fillCircle(3, 3, 1.3);
     gfx.generateTexture(key, 6, 6);
     gfx.destroy();
   }
 
-  const PARTICLE_COUNT = 10;
-  const MIN_RADIUS = 14;
-  const MAX_RADIUS = 34;
-  const particles = [];
+  const COUNT = 12;
+  const sparks = [];
+  for (let i = 0; i < COUNT; i++) sparks.push(scene.add.image(x, y, key));
 
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
-    const sprite = scene.add.image(x, y, key);
-    particles.push({
-      sprite,
-      baseAngle:    (i / PARTICLE_COUNT) * Math.PI * 2,
-      speed:        1.2 + (i % 3) * 0.2,   // vitesses légèrement différentes → effet de spirale
-      radiusOffset: (i % 4) * 5,           // rayons échelonnés
-      phase:        Math.random() * Math.PI * 2,
-    });
-  }
-
-  // Un seul minuteur pilote toutes les particules pour rester léger.
+  // Chaque particule tourne en se rapprochant du centre, puis repart du bord
   const timer = scene.time.addEvent({
     delay: 16,
     loop: true,
     callback: () => {
       const t = scene.time.now / 1000;
-      particles.forEach(p => {
-        const angle  = p.baseAngle + t * p.speed;
-        const pulse  = (Math.sin(t * 0.9 + p.phase) + 1) / 2; // 0..1
-        const radius = MIN_RADIUS + p.radiusOffset + pulse * (MAX_RADIUS - MIN_RADIUS - p.radiusOffset);
-        p.sprite.x = x + Math.cos(angle) * radius;
-        p.sprite.y = y + Math.sin(angle) * radius * 0.6; // légèrement aplati pour un effet de profondeur
-        p.sprite.setAlpha(0.35 + pulse * 0.65);
-        p.sprite.setScale(0.6 + pulse * 0.8);
+      sparks.forEach((sp, i) => {
+        const life   = (t * 0.55 + i / COUNT) % 1;   // 0 → 1
+        const angle  = i * 2.4 - life * 4.5;
+        const radius = 40 * (1 - life) + 6;
+        sp.setPosition(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+        sp.setScale(1.3 - life).setAlpha(Math.sin(life * Math.PI));
       });
     }
   });
 
-  // Nettoyage si la scène est stoppée/redémarrée avant la fin (ex : mort
-  // ou "retry" sur un niveau contenant plusieurs sorties, s'il y en a).
-  scene.events.once("shutdown", () => {
-    timer.remove();
-    particles.forEach(p => p.sprite.destroy());
-  });
+  scene.events.once("shutdown", () => timer.remove());
 
-  return particles.map(p => p.sprite);
+  return [halo, ...sparks];
 }
 
 // ── Effets visuels ────────────────────────────────────────
