@@ -20,6 +20,11 @@ export const ACCESSORIES = [
   { id: "crown",  type: "hat",  label: "Crown",      price: 1000 }
 ];
 
+// Cosmétiques de saison : jamais en vente, jamais dans les coffres.
+// Exemple : { id: "wizard", type: "hat", label: "Wizard hat" }
+// puis ajouter son dessin dans drawCosmetics().
+export const EXCLUSIVES = [];
+
 // Dessine autour de (0,0) = centre du carré
 export function drawCosmetics(g, faceId, hatId) {
   const eyes = () => {
