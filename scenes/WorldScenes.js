@@ -44,7 +44,39 @@ export class World1 extends Phaser.Scene {
   constructor() { super("World1"); }
 
   create() {
-    this.add.text(400, 80, "World 1", { fontSize: "50px", color: "#ffffff" }).setOrigin(0.5);
+    // ── Titre (avec easter egg : double clic, pause, clic) ──
+    const titre = this.add.text(400, 80, "World 1", { fontSize: "50px", color: "#ffffff" })
+      .setOrigin(0.5)
+      .setInteractive();
+    this.titre = titre;
+
+    let dernierClic = -Infinity;
+    let doubleClicA = null;
+
+    titre.on("pointerdown", pointer => {
+      if (!pointer.leftButtonDown()) return;
+      const now = this.time.now;
+
+      // Étape 2 : le clic simple après le double clic
+      if (doubleClicA !== null) {
+        const delai = now - doubleClicA;
+        doubleClicA = null;
+        if (delai <= 300) return;       // triple clic trop rapide : on recommence
+        if (delai <= 2000) {
+          this._easterEgg();
+          return;
+        }
+        // trop tard : ce clic compte comme un nouveau premier clic
+      }
+
+      // Étape 1 : le double clic
+      if (now - dernierClic <= 300) {
+        doubleClicA = now;
+        dernierClic = -Infinity;
+      } else {
+        dernierClic = now;
+      }
+    });
 
     this.add.text(780, 20, `💰 ${playerCoins}`, {
       fontSize: "28px", color: "#ffff00"
@@ -90,6 +122,54 @@ export class World1 extends Phaser.Scene {
 
     renderLevelList(this, col1, 200, 260, allW1);
     renderLevelList(this, col2, 550, 260, allW1);
+  }
+
+  // ── Easter egg : World Abby + bichon ──
+  _easterEgg() {
+    this.titre.setText("World Abby");
+
+    // Évite d'empiler plusieurs chiens
+    if (this.chien?.active) return;
+
+    const g = this.add.graphics().setPosition(65, this.scale.height - 65);
+    this.chien = g;
+
+    // Oreilles
+    g.fillStyle(0xE4E0DA);
+    g.fillCircle(-34, 0, 17);
+    g.fillCircle(-36, 16, 14);
+    g.fillCircle(34, 0, 17);
+    g.fillCircle(36, 16, 14);
+
+    // Tête toute frisée
+    g.fillStyle(0xFFFFFF);
+    g.fillCircle(0, 0, 33);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      g.fillCircle(Math.cos(a) * 28, Math.sin(a) * 28, 12);
+    }
+
+    // Museau
+    g.fillStyle(0xF3F0EB);
+    g.fillEllipse(0, 15, 34, 24);
+
+    // Yeux et reflets
+    g.fillStyle(0x111111);
+    g.fillCircle(-13, -5, 5);
+    g.fillCircle(13, -5, 5);
+    g.fillStyle(0xFFFFFF);
+    g.fillCircle(-11, -7, 1.5);
+    g.fillCircle(15, -7, 1.5);
+
+    // Langue, truffe et bouche
+    g.fillStyle(0xFF8FA3);
+    g.fillEllipse(0, 25, 10, 12);
+    g.fillStyle(0x111111);
+    g.fillEllipse(0, 10, 13, 9);
+    g.lineStyle(2, 0x111111);
+    g.lineBetween(0, 13, 0, 20);
+    g.lineBetween(0, 20, -7, 18);
+    g.lineBetween(0, 20, 7, 18);
   }
 }
 
