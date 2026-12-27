@@ -183,7 +183,9 @@ export class World2 extends Phaser.Scene {
   constructor() { super("World2"); }
 
   create() {
+    this.vicky = false;
     createSnow(this);
+    const avant = this.children.length; // pour ne pas faire voler la neige
 
     this.add.text(400, 80, "World 2", { fontSize: "50px", color: "#ffffff" }).setOrigin(0.5);
     this.add.text(780, 20, `💰 ${playerCoins}`, {
@@ -228,20 +230,140 @@ export class World2 extends Phaser.Scene {
       "Level8", "Level9", "Level10", "Level11", "Level12",
       "Level13", "Level14", "Level15", "Level16"
     ];
-    const col1W2 = [
-      { nom: "➡ Level 9",  scene: "Level9"  },
-      { nom: "➡ Level 10", scene: "Level10" },
-      { nom: "➡ Level 11", scene: "Level11" },
-      { nom: "➡ Level 12", scene: "Level12" }
-    ];
-    const col2W2 = [
-      { nom: "➡ Level 13", scene: "Level13" },
-      { nom: "➡ Level 14", scene: "Level14" },
-      { nom: "➡ Level 15", scene: "Level15" },
-      { nom: "➡ Level 16", scene: "Level16" }
-    ];
+    const col1W2 = [9, 10, 11, 12].map(n => ({ nom: `➡ Level ${n}`, scene: `Level${n}` }));
+    const col2W2 = [13, 14, 15, 16].map(n => ({ nom: `➡ Level ${n}`, scene: `Level${n}` }));
     renderLevelList(this, col1W2, 200, 260, allW2);
     renderLevelList(this, col2W2, 550, 260, allW2);
+
+    // Ce qui s'envolera : tout ce qui est à hauteur des boutons
+    this.boutons = this.children.list.slice(avant).filter(o => o.y >= 250);
+
+    // ── Easter egg : taper "vicky" ──
+    let saisie = "";
+    this.input.keyboard.on("keydown", event => {
+      if (event.key.length !== 1) return;
+      saisie = (saisie + event.key.toLowerCase()).slice(-5);
+      if (saisie === "vicky") {
+        saisie = "";
+        this._colereDeVicky();
+      }
+    });
+  }
+
+  // ── Vicky arrive en trottinant ──
+  _colereDeVicky() {
+    if (this.vicky) return;
+    this.vicky = true;
+
+    const { width, height } = this.scale;
+    const chien = this._dessinerVicky(-40, height - 45);
+    const trot = this.tweens.add({
+      targets: chien, y: chien.y - 8, duration: 100, yoyo: true, repeat: -1
+    });
+
+    this.tweens.add({
+      targets: chien, x: width / 2, duration: 1500,
+      onComplete: () => {
+        trot.pause();
+        this.time.delayedCall(500, () => this._aboyer(chien, trot));
+      }
+    });
+  }
+
+  // ── Les aboiements, calés sur le son ──
+  _aboyer(chien, trot) {
+    const { width } = this.scale;
+    const DEBUT = 1.5; // on saute le silence du début (en secondes)
+    const WAFS = [1.62, 2.05, 3.74, 4.58, 5.61, 6.18];
+
+    const son = this.sound.add("waf", { volume: gameVolume });
+    son.play({ seek: DEBUT, volume: gameVolume });
+
+    // Coupe le son si on quitte la scène
+    const couper = () => son.destroy();
+    this.events.once("shutdown", couper);
+
+    const places = this.boutons.map(o => ({ o, x: o.x, y: o.y }));
+
+    WAFS.forEach((t, i) => {
+      this.time.delayedCall((t - DEBUT) * 1000, () => {
+        this.cameras.main.shake(250, 0.015);
+
+        const waf = this.add.text(width / 2 + (i % 2 ? 130 : -130), chien.y - 110, "WAF !", {
+          fontSize: "80px", color: "#ffffff", fontStyle: "bold",
+          stroke: "#ff3333", strokeThickness: 8
+        }).setOrigin(0.5).setScale(0.2).setDepth(20);
+        this.tweens.add({ targets: waf, scale: 1.2, duration: 150, ease: "Back.easeOut" });
+        this.time.delayedCall(400, () => waf.destroy());
+
+        // Les boutons s'envolent au premier aboiement
+        if (i === 0) {
+          places.forEach(({ o }) => {
+            if (o.input) o.input.enabled = false;
+            this.tweens.add({
+              targets: o,
+              x: o.x + (o.x - width / 2) * 2,
+              y: -100,
+              angle: Phaser.Math.Between(-720, 720),
+              duration: 700, ease: "Cubic.easeOut"
+            });
+          });
+        }
+      });
+    });
+
+    // Elle repart juste après le dernier aboiement
+    this.time.delayedCall(5200, () => {
+      this.events.off("shutdown", couper);
+      son.destroy();
+      trot.resume();
+      this.tweens.add({
+        targets: chien, x: width + 40, duration: 1500,
+        onComplete: () => {
+          trot.stop();
+          chien.destroy();
+          this.time.delayedCall(1000, () => this._ranger(places));
+        }
+      });
+    });
+  }
+
+  // ── Remet l'interface en place ──
+  _ranger(places) {
+    places.forEach(({ o, x, y }) => {
+      this.tweens.add({
+        targets: o, x, y, angle: 0, duration: 500, ease: "Back.easeOut",
+        onComplete: () => { if (o.input) o.input.enabled = true; }
+      });
+    });
+    this.time.delayedCall(500, () => { this.vicky = false; });
+  }
+
+  _dessinerVicky(x, y) {
+    const g = this.add.graphics().setPosition(x, y).setDepth(10);
+    const BEIGE = 0xd9a566, CLAIR = 0xf6dfb8;
+
+    g.fillStyle(BEIGE);
+    g.fillRect(-10, 18, 5, 16);                  // pattes
+    g.fillRect(5, 18, 5, 16);
+    g.fillEllipse(0, 16, 28, 22);                // petit corps
+    g.fillTriangle(-10, -8, -34, -38, -20, 6);   // grandes oreilles
+    g.fillTriangle(10, -8, 34, -38, 20, 6);
+    g.fillStyle(0xf2a6a0);
+    g.fillTriangle(-13, -9, -29, -31, -19, 0);
+    g.fillTriangle(13, -9, 29, -31, 19, 0);
+    g.fillStyle(BEIGE);
+    g.fillCircle(0, -3, 18);                     // tête
+    g.fillStyle(CLAIR);
+    g.fillEllipse(0, 6, 18, 13);                 // museau
+    g.fillStyle(0x111111);
+    g.fillCircle(-8, -6, 5);                     // gros yeux
+    g.fillCircle(8, -6, 5);
+    g.fillEllipse(0, 3, 7, 5);                   // truffe
+    g.fillStyle(0xffffff);
+    g.fillCircle(-6, -8, 1.8);
+    g.fillCircle(10, -8, 1.8);
+    return g;
   }
 }
 
