@@ -921,6 +921,10 @@ export class CreditsScene extends Phaser.Scene {
       L("QA Testers", "header"),
       L("Maxence ROOS", "name"),
       L("", "gap"),
+      
+      L("Emotional Support Cow", "header"),
+      L("Okie", "name"),
+      L("", "gap"),
 
       L("Communication", "header"),
       L("Théodore_68", "name"),
