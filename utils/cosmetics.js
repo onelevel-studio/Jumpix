@@ -23,10 +23,22 @@ export const ACCESSORIES = [
 // Cosmétiques de saison : jamais en vente, jamais dans les coffres.
 // Exemple : { id: "wizard", type: "hat", label: "Wizard hat" }
 // puis ajouter son dessin dans drawCosmetics().
-export const EXCLUSIVES = [];
+export const EXCLUSIVES = [
+  { id: "reindeer", type: "hat", label: "Reindeer antlers" } // Noël
+];
 
 // Dessine autour de (0,0) = centre du carré
 export function drawCosmetics(g, faceId, hatId) {
+  if (hatId === "reindeer") {
+    [-1, 1].forEach(s => { // gauche puis droite
+      g.lineStyle(4, 0x8b5a2b)
+       .lineBetween(s * 8, -20, s * 13, -30).lineBetween(s * 13, -30, s * 17, -41)
+       .lineBetween(s * 13, -30, s * 23, -33).lineBetween(s * 16, -37, s * 9, -43);
+      g.fillStyle(0x8b5a2b).fillCircle(s * 13, -30, 2).fillCircle(s * 16, -37, 2);
+      g.fillStyle(0xe8c9a0).fillCircle(s * 17, -41, 2).fillCircle(s * 23, -33, 2)
+       .fillCircle(s * 9, -43, 2);
+    });
+  }
   const eyes = () => {
     g.fillStyle(0xffffff).fillCircle(-8, -4, 5).fillCircle(8, -4, 5);
     g.fillStyle(0x000000).fillCircle(-7, -4, 2.5).fillCircle(9, -4, 2.5);
