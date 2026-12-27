@@ -934,7 +934,7 @@ export class CreditsScene extends Phaser.Scene {
 
       L("Thanks for playing! 💙", "thanks"),
       L("", "gap"),
-      L("For Inna", "dedication"),
+      L("For June", "dedication"),
     ];
 
     const STYLES = {
