@@ -47,6 +47,7 @@ export class LoadingScene extends Phaser.Scene {
     this.load.audio("buy",     "asset/buy.mp3");
     this.load.audio("slide",   "asset/slide.mp3");
     this.load.audio("lava",     "asset/lava.mp3");
+    this.load.audio("waf",      "asset/freesound_community-dog-barking-101729.mp3");
 
     this.load.on("complete", () => {
       progressBar.destroy();
