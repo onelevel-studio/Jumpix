@@ -1,7 +1,7 @@
 // Boutique des visages et chapeaux
 import { gameVolume, playerCoins, colorPlayer, face, hat,
          setPlayerCoins, setFace, setHat } from "../globals.js";
-import { ACCESSORIES, attachCosmetics } from "../utils/cosmetics.js";
+import { ACCESSORIES, EXCLUSIVES, attachCosmetics } from "../utils/cosmetics.js";
 import { saveFields, loadPlayerData } from "../utils/db.js";
 import { callWorker } from "../utils/worker.js";
 import { showNotEnoughCoinsPopup } from "../utils/helpers.js";
@@ -34,6 +34,13 @@ export class AccessoryScene extends Phaser.Scene {
       text(x + 170, y, equipped ? "remove" : owned ? "select" : `Buy ${item.price} ⬡`, 22,
            equipped ? "#00FF66" : owned ? "#ffffff" : "#00FFFF")
         .setInteractive().on("pointerdown", () => this.choose(item, owned, equipped));
+    });
+
+    // Exclusivités : visibles seulement si on les possède
+    EXCLUSIVES.filter(item => pd.accessories?.[item.id]).forEach((item, i) => {
+      const equipped = (item.type === "face" ? face : hat) === item.id;
+      text(60 + i * 250, 560, `★ ${item.label}`, 22, equipped ? "#00FF66" : "#FFD700")
+        .setInteractive().on("pointerdown", () => this.choose(item, true, equipped));
     });
 
     text(10, 10, "←", 24).setBackgroundColor("#00BFFF").setPadding(7, 4)
