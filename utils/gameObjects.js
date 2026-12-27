@@ -21,23 +21,59 @@ function hasPlatformAbove(scene, blockX, blockY) {
 }
 
 // Génère (ou réutilise) la texture d'un bloc de plateforme, avec ou sans
-// couche de neige, et renvoie sa clé.
-function getPlatformBlockTexture(scene, color, hasSnow) {
+// couche de neige, et renvoie sa clé. Il existe plusieurs variantes pour que
+// les cailloux ne se répètent pas trop.
+const PLATFORM_VARIANTS = 8;
+
+// Même position = même variante : le décor ne change pas après une mort.
+function platformVariant(x, y) {
+  const col = Math.floor(x / 40), row = Math.floor(y / 40);
+  return Math.abs(col * 7 + row * 13 + col * row * 3) % PLATFORM_VARIANTS;
+}
+
+// Éclaircit (f > 1) ou assombrit (f < 1) une couleur.
+function shade(color, f) {
+  const c = shift => Math.min(255, Math.round(((color >> shift) & 0xFF) * f));
+  return (c(16) << 16) | (c(8) << 8) | c(0);
+}
+
+function getPlatformBlockTexture(scene, color, hasSnow, variant = 0) {
   const tileSize = 40;
   const colorTag = color.toString(16).padStart(6, "0");
-  const key = `block-${hasSnow ? "snow" : "normal"}-${colorTag}`;
+  const key = `block-${hasSnow ? "snow" : "normal"}-${colorTag}-${variant}`;
+  if (scene.textures.exists(key)) return key;
 
-  if (!scene.textures.exists(key)) {
-    const gfx = scene.add.graphics();
-    gfx.fillStyle(color, 1);
-    gfx.fillRect(0, 0, tileSize, tileSize);
-    if (hasSnow) {
-      gfx.fillStyle(0xffffff, 1);
-      gfx.fillRect(0, 0, tileSize, 8);
-    }
-    gfx.generateTexture(key, tileSize, tileSize);
-    gfx.destroy();
+  const gfx = scene.add.graphics();
+  gfx.fillStyle(color, 1);
+  gfx.fillRect(0, 0, tileSize, tileSize);
+
+  const rnd = new Phaser.Math.RandomDataGenerator([`terre-${variant}`]);
+
+  // Petits grains de terre
+  for (let i = 0; i < 9; i++) {
+    gfx.fillStyle(shade(color, rnd.pick([0.78, 1.18])), 1);
+    gfx.fillRect(rnd.between(2, 36), rnd.between(2, 36), 2, 2);
   }
+
+  // Cailloux : ombre, pierre puis reflet (certains blocs n'en ont pas)
+  const stones = rnd.pick([0, 1, 1, 2, 2, 3]);
+  for (let i = 0; i < stones; i++) {
+    const w = rnd.between(6, 11), h = rnd.between(4, 7);
+    const x = rnd.between(7, 32), y = rnd.between(12, 34);
+    gfx.fillStyle(shade(color, 0.6), 1);
+    gfx.fillEllipse(x + 1, y + 1, w, h);
+    gfx.fillStyle(shade(color, rnd.pick([0.82, 1.22])), 1);
+    gfx.fillEllipse(x, y, w, h);
+    gfx.fillStyle(shade(color, 1.45), 0.8);
+    gfx.fillEllipse(x - 1, y - 1, w * 0.4, h * 0.3);
+  }
+
+  if (hasSnow) {
+    gfx.fillStyle(0xffffff, 1);
+    gfx.fillRect(0, 0, tileSize, 8);
+  }
+  gfx.generateTexture(key, tileSize, tileSize);
+  gfx.destroy();
 
   return key;
 }
@@ -60,7 +96,7 @@ export function createPlatform(scene, x, y, widthInPx, heightInPx = 40, color = 
       // dans le JSON du niveau (une plateforme créée avant celle qui la
       // recouvre ne doit pas afficher de neige, même si, au moment de sa
       // propre création, la plateforme du dessus n'existait pas encore).
-      const key = getPlatformBlockTexture(scene, color, false);
+      const key = getPlatformBlockTexture(scene, color, false, platformVariant(blockX, blockY));
 
       const block = scene.platforms.create(blockX, blockY, key);
       block.setOrigin(0, 0);
@@ -85,7 +121,7 @@ export function finalizeSnowLayer(scene) {
 
     const isExposed = !hasPlatformAbove(scene, block.x, block.y);
     if (isExposed) {
-      const key = getPlatformBlockTexture(scene, block.platformColor, true);
+      const key = getPlatformBlockTexture(scene, block.platformColor, true, platformVariant(block.x, block.y));
       block.setTexture(key);
     }
 
