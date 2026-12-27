@@ -44,10 +44,11 @@ export class World1 extends Phaser.Scene {
   constructor() { super("World1"); }
 
   create() {
-    // Remise à zéro de l'easter egg à chaque entrée dans la scène
+    // Remise à zéro des easter eggs à chaque entrée dans la scène
     this.chien = null;
+    this.level15 = false;
 
-    // ── Titre (avec easter egg : double clic, pause, clic) ──
+    // ── Titre (easter egg : double clic, pause, clic) ──
     const titre = this.add.text(400, 80, "World 1", { fontSize: "50px", color: "#ffffff" })
       .setOrigin(0.5)
       .setInteractive();
@@ -59,7 +60,6 @@ export class World1 extends Phaser.Scene {
     titre.on("pointerdown", pointer => {
       if (!pointer.leftButtonDown()) return;
       const now = pointer.downTime;
-      console.log("clic sur le titre", now, doubleClicA);
 
       // Étape 2 : le clic simple après le double clic
       if (doubleClicA !== null) {
@@ -125,6 +125,45 @@ export class World1 extends Phaser.Scene {
 
     renderLevelList(this, col1, 200, 260, allW1);
     renderLevelList(this, col2, 550, 260, allW1);
+
+    // ── Easter egg : clic entre Level 1 et Level 2 ──
+    this.add.zone(200, 290, 200, 18)
+      .setInteractive()
+      .on("pointerdown", () => this._level15());
+  }
+
+  // ── Easter egg : Level 1.5 ──
+  _level15() {
+    if (this.level15) return;
+    this.level15 = true;
+
+    // Level 1 (et son temps) monte, Level 2 descend
+    const ligne = y => this.children.list.filter(o => o.type === "Text" && o.x < 400 && o.y === y);
+    const haut = ligne(260), bas = ligne(320);
+    this.tweens.add({ targets: haut, y: 242, duration: 250 });
+    this.tweens.add({ targets: bas, y: 338, duration: 250 });
+
+    const btn = this.add.text(200, 290, "➡ Level 1.5", {
+      fontSize: "26px", color: "#ffd700", fontStyle: "bold"
+    }).setOrigin(0.5).setScale(0);
+    this.tweens.add({ targets: btn, scale: 1, delay: 200, duration: 300, ease: "Back.easeOut" });
+
+    btn.setInteractive().once("pointerdown", () => {
+      this.sound.play("select", { volume: gameVolume });
+
+      const msg = this.add.text(400, 170, "🚧 Niveau construit à 50 % seulement.\nReviens dans 1,5 an.", {
+        fontSize: "24px", color: "#ffd700", align: "center"
+      }).setOrigin(0.5);
+
+      this.tweens.add({ targets: btn, angle: 540, scale: 0, delay: 300, duration: 600 });
+
+      this.time.delayedCall(2500, () => {
+        msg.destroy();
+        btn.destroy();
+        this.tweens.add({ targets: haut, y: 260, duration: 250 });
+        this.tweens.add({ targets: bas, y: 320, duration: 250, onComplete: () => this.level15 = false });
+      });
+    });
   }
 
   // ── Easter egg : World Abby + bichon ──
