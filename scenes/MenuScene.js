@@ -37,6 +37,10 @@ export class MenuScene extends Phaser.Scene {
       this.sound.play("menu", { volume: gameVolume });
       this.scene.start("LeaderboardScene");
     });
+    createButton(this, 250, 40, 60, 50, "🎫", () => {
+      this.sound.play("menu", { volume: gameVolume });
+      this.scene.start("PassScene");
+    });
     // Plein écran : PC et mobile, si le navigateur le permet
     // (Chrome Android oui ; Safari sur iPhone ne le supporte pas).
     if (this.scale.fullscreen.available) {
