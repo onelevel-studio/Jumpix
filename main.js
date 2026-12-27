@@ -3,6 +3,7 @@
 // =========================================================
 
 import { LoadingScene }      from "./scenes/LoadingScene.js";
+import { PassScene }         from "./scenes/PassScene.js";
 import { MenuScene }         from "./scenes/MenuScene.js";
 import { LevelScene }        from "./scenes/LevelScene.js";
 import { ShopScene }         from "./scenes/ShopScene.js";
@@ -56,7 +57,8 @@ const config = {
     World3,
     AccessoryScene,
     EffectsScene,
-    ChestScene
+    ChestScene,
+    PassScene
   ]
 };
 
