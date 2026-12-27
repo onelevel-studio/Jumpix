@@ -306,67 +306,101 @@ export class World3 extends Phaser.Scene {
 
   // ── Easter egg : bouvier bernois qui traverse l'écran ──
   _easterEggAcacia() {
-    if (this.bouvier?.active) return; // un seul chien à la fois
+  if (this.bouvier) return; // attend que l'interface soit revenue
 
-    const { width, height } = this.scale;
-    const NOIR = 0x1c1c1c, FEU = 0xc46a22, BLANC = 0xffffff;
+  const { width } = this.scale;
+  const NOIR = 0x1c1c1c, FEU = 0xc46a22, BLANC = 0xffffff;
+  const Y = 260; // hauteur des boutons
 
-    // Pattes (pivot à la hanche)
-    const pattes = [-40, -25, 30, 45].map(x => this._patte(x, 12));
+  // Boutons (et temps affichés) situés à cette hauteur
+  const boutons = this.children.list
+    .filter(o => o.type === "Text" && Math.abs(o.y - Y) <= 30)
+    .map(o => ({ o, x: o.x, y: o.y, vole: false }));
 
-    // Queue
-    const queue = this.add.graphics();
-    queue.fillStyle(NOIR);
-    queue.fillCircle(-62, -10, 14);
-    queue.fillCircle(-74, -22, 12);
-    queue.fillCircle(-82, -34, 10);
-    queue.fillStyle(BLANC);
-    queue.fillCircle(-86, -43, 7);
+  const pattes = [-40, -25, 30, 45].map(x => this._patte(x, 12));
 
-    // Corps et tête (le chien regarde vers la droite)
-    const g = this.add.graphics();
-    g.fillStyle(NOIR);
-    g.fillEllipse(0, 0, 130, 65);
-    g.fillStyle(BLANC);
-    g.fillEllipse(48, 8, 32, 44);      // poitrail
-    g.fillStyle(NOIR);
-    g.fillCircle(68, -30, 28);         // tête
-    g.fillStyle(FEU);
-    g.fillEllipse(82, -18, 30, 24);    // joue
-    g.fillCircle(80, -43, 5);          // sourcil
-    g.fillStyle(BLANC);
-    g.fillEllipse(94, -20, 28, 20);    // museau
-    g.fillTriangle(78, -56, 92, -24, 84, -22); // liste blanche
-    g.fillStyle(NOIR);
-    g.fillCircle(107, -25, 6);         // truffe
-    g.fillCircle(80, -34, 4);          // œil
-    g.fillEllipse(55, -32, 20, 36);    // oreille
-    g.fillStyle(0xff8fa3);
-    g.fillEllipse(96, -6, 9, 15);      // langue
+  const queue = this.add.graphics();
+  queue.fillStyle(NOIR);
+  queue.fillCircle(-62, -10, 14);
+  queue.fillCircle(-74, -22, 12);
+  queue.fillCircle(-82, -34, 10);
+  queue.fillStyle(BLANC);
+  queue.fillCircle(-86, -43, 7);
 
-    this.bouvier = this.add.container(-130, height - 70,
-      [pattes[0], pattes[2], queue, g, pattes[1], pattes[3]]).setDepth(10);
+  const g = this.add.graphics();
+  g.fillStyle(NOIR);
+  g.fillEllipse(0, 0, 130, 65);
+  g.fillStyle(BLANC);
+  g.fillEllipse(48, 8, 32, 44);
+  g.fillStyle(NOIR);
+  g.fillCircle(68, -30, 28);
+  g.fillStyle(FEU);
+  g.fillEllipse(82, -18, 30, 24);
+  g.fillCircle(80, -43, 5);
+  g.fillStyle(BLANC);
+  g.fillEllipse(94, -20, 28, 20);
+  g.fillTriangle(78, -56, 92, -24, 84, -22);
+  g.fillStyle(NOIR);
+  g.fillCircle(107, -25, 6);
+  g.fillCircle(80, -34, 4);
+  g.fillEllipse(55, -32, 20, 36);
+  g.fillStyle(0xff8fa3);
+  g.fillEllipse(96, -6, 9, 15);
 
-    // Course des pattes
-    pattes.forEach((p, i) => {
-      p.angle = i % 2 ? 35 : -35;
-      this.tweens.add({ targets: p, angle: -p.angle, duration: 140, yoyo: true, repeat: -1 });
-    });
+  this.bouvier = this.add.container(-130, Y,
+    [pattes[0], pattes[2], queue, g, pattes[1], pattes[3]]).setDepth(10);
 
-    // Petits bonds
-    this.tweens.add({ targets: this.bouvier, y: height - 82, duration: 140, yoyo: true, repeat: -1 });
+  // Galop
+  pattes.forEach((p, i) => {
+    p.angle = i % 2 ? 50 : -50;
+    this.tweens.add({ targets: p, angle: -p.angle, duration: 90, yoyo: true, repeat: -1 });
+  });
+  this.tweens.add({ targets: this.bouvier, y: Y - 18, angle: -5, duration: 120, yoyo: true, repeat: -1 });
 
-    // Traversée de l'écran
-    this.tweens.add({
-      targets: this.bouvier,
-      x: width + 130,
-      duration: 3500,
-      onComplete: () => {
-        this.tweens.killTweensOf([this.bouvier, ...pattes]);
-        this.bouvier.destroy();
-      }
-    });
-  }
+  // Traversée
+  this.tweens.add({
+    targets: this.bouvier,
+    x: width + 130,
+    duration: 1800,
+    onUpdate: () => {
+      const museau = this.bouvier.x + 110;
+      boutons.forEach(b => {
+        if (b.vole || museau < b.o.getBounds().left) return;
+        b.vole = true;
+        if (b.o.input) b.o.input.enabled = false;
+        this.tweens.add({
+          targets: b.o,
+          x: b.x + Phaser.Math.Between(100, 350),
+          y: -100,
+          angle: Phaser.Math.Between(360, 900),
+          duration: 700,
+          ease: "Cubic.easeOut"
+        });
+      });
+    },
+    onComplete: () => {
+      this.tweens.killTweensOf([this.bouvier, ...pattes]);
+      this.bouvier.setVisible(false);
+
+      // 1 s après sa sortie, tout revient à sa place
+      this.time.delayedCall(1000, () => {
+        boutons.forEach(b => {
+          this.tweens.add({
+            targets: b.o,
+            x: b.x, y: b.y, angle: 0,
+            duration: 500,
+            ease: "Back.easeOut",
+            onComplete: () => { if (b.o.input) b.o.input.enabled = true; }
+          });
+        });
+        this.time.delayedCall(500, () => {
+          this.bouvier.destroy();
+          this.bouvier = null;
+        });
+      });
+    }
+  });
+}
 
   _patte(x, y) {
     const g = this.add.graphics().setPosition(x, y);
