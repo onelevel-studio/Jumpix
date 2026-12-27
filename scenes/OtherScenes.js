@@ -1,4 +1,5 @@
 import { drawCosmetics } from "../utils/cosmetics.js";
+import { callWorker } from "../utils/worker.js";
 // =========================================================
 //                     SETTINGS SCENE
 // =========================================================
@@ -1647,6 +1648,14 @@ this.input.on("pointermove", pointer => {
         fontSize: "26px", color: "#FFD700", fontStyle: "bold"
       }).setOrigin(0, 0.5)
     );
+
+    // Titre choisi par le joueur
+    callWorker("profil", { uid: entry.uid }).then(({ title }) => {
+      if (!overlay.active || !title) return;
+      elements.push(this.add.text(width / 2 - 50, height / 2 - 137, title, {
+        fontSize: "15px", color: "#00FF99", fontStyle: "italic"
+      }).setOrigin(0, 0.5));
+    }).catch(err => console.warn("Title load failed:", err));
 
     const loadTxt = this.add.text(width / 2, height / 2 - 90, "Loading...", {
       fontSize: "18px", color: "#888888"
