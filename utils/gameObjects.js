@@ -130,6 +130,57 @@ export function finalizeSnowLayer(scene) {
   });
 }
 
+// Texture de glace : dégradé, reflets, fissures et givre sur le dessus.
+function getIceTexture(scene, isTop, variant) {
+  const key = `ice-${isTop ? "top" : "body"}-${variant}`;
+  if (scene.textures.exists(key)) return key;
+
+  const gfx = scene.add.graphics();
+  const rnd = new Phaser.Math.RandomDataGenerator([`glace-${variant}`]);
+
+  // Dégradé du clair au foncé, par bandes
+  [0xB8F0FF, 0xA9EAFF, 0x9EE7FF, 0x8FDCFA, 0x80D0F4].forEach((color, i) => {
+    gfx.fillStyle(color, 1);
+    gfx.fillRect(0, i * 8, 40, 8);
+  });
+
+  // Reflets en diagonale
+  const dx = rnd.between(0, 10);
+  gfx.fillStyle(0xFFFFFF, 0.35);
+  gfx.fillTriangle(6 + dx, 34, 22 + dx, 8, 28 + dx, 8);
+  gfx.fillTriangle(6 + dx, 34, 28 + dx, 8, 12 + dx, 34);
+  gfx.lineStyle(2, 0xFFFFFF, 0.5);
+  gfx.lineBetween(16 + dx, 34, 30 + dx, 12);
+
+  // Fissure sur certaines variantes
+  if (variant % 2 === 0) {
+    const x = rnd.between(6, 24), y = rnd.between(16, 26);
+    gfx.lineStyle(1, 0x4A9FD0, 0.8);
+    gfx.lineBetween(x, y, x + 6, y + 5);
+    gfx.lineBetween(x + 6, y + 5, x + 5, y + 11);
+    gfx.lineBetween(x + 6, y + 5, x + 12, y + 7);
+  }
+
+  // Éclats scintillants
+  gfx.fillStyle(0xFFFFFF, 0.95);
+  for (let i = 0; i < 2; i++) {
+    const x = rnd.between(5, 34), y = rnd.between(13, 34);
+    gfx.fillRect(x - 3, y, 7, 1);
+    gfx.fillRect(x, y - 3, 1, 7);
+  }
+
+  // Givre arrondi sur la rangée du haut
+  if (isTop) {
+    gfx.fillStyle(0xFFFFFF, 0.95);
+    gfx.fillRect(0, 0, 40, 5);
+    for (let x = 5; x < 40; x += 10) gfx.fillCircle(x, 5, rnd.between(2, 4));
+  }
+
+  gfx.generateTexture(key, 40, 40);
+  gfx.destroy();
+  return key;
+}
+
 export function createIcePlatform(scene, x, y, widthInPx, heightInPx = 40) {
   const tileSize    = 40;
   const blocksPerRow = Math.floor(widthInPx  / tileSize);
@@ -137,17 +188,11 @@ export function createIcePlatform(scene, x, y, widthInPx, heightInPx = 40) {
 
   for (let row = 0; row < blocksPerCol; row++) {
     for (let col = 0; col < blocksPerRow; col++) {
-      const gfx = scene.add.graphics();
-      gfx.fillStyle(0x9EE7FF, 1);
-      gfx.fillRect(0, 0, tileSize, tileSize);
-      gfx.fillStyle(0xFFFFFF, 0.5);
-      gfx.fillRect(0, 0, tileSize, 6);
+      const blockX = x + col * tileSize;
+      const blockY = y + row * tileSize;
+      const key = getIceTexture(scene, row === 0, platformVariant(blockX, blockY));
 
-      const key = `ice-${x}-${y}-${row}-${col}`;
-      gfx.generateTexture(key, tileSize, tileSize);
-      gfx.destroy();
-
-      const block = scene.icePlatforms.create(x + col * tileSize, y + row * tileSize, key);
+      const block = scene.icePlatforms.create(blockX, blockY, key);
       block.setOrigin(0, 0);
       block.refreshBody();
     }
