@@ -327,41 +327,49 @@ export function createLavaBlock(scene, x, y) {
 }
 
 // ── Ennemis mobiles ───────────────────────────────────────
-export function createRedCircle(scene, x, y, riseAmount = 100, direction = "up") {
-  const radius = 10;
-  const gfx    = scene.add.graphics();
+function getRedSquareTexture(scene) {
+  const key = "redSquare-face";
+  if (scene.textures.exists(key)) return key;
+
+  const gfx = scene.add.graphics();
+
+  // Corps : bord sombre, intérieur rouge, reflet en haut
+  gfx.fillStyle(0x8B0000, 1);
+  gfx.fillRoundedRect(0, 0, 40, 40, 6);
   gfx.fillStyle(0xFF0000, 1);
-  gfx.fillCircle(radius, radius, radius);
-  const key = `redCircle-${x}-${y}`;
-  gfx.generateTexture(key, radius * 2, radius * 2);
+  gfx.fillRoundedRect(2, 2, 36, 36, 5);
+  gfx.fillStyle(0xFF6666, 0.7);
+  gfx.fillRoundedRect(5, 4, 30, 5, 2);
+
+  // Yeux
+  gfx.fillStyle(0xFFFFFF, 1);
+  gfx.fillCircle(12, 19, 5);
+  gfx.fillCircle(28, 19, 5);
+  gfx.fillStyle(0x000000, 1);
+  gfx.fillCircle(13, 20, 2.5);
+  gfx.fillCircle(27, 20, 2.5);
+
+  // Sourcils froncés
+  gfx.lineStyle(4, 0x3A0000, 1);
+  gfx.lineBetween(6, 11, 18, 17);
+  gfx.lineBetween(34, 11, 22, 17);
+
+  // Bouche et dents
+  gfx.fillStyle(0x3A0000, 1);
+  gfx.fillRoundedRect(10, 28, 20, 8, 3);
+  gfx.fillStyle(0xFFFFFF, 1);
+  for (let x = 11; x < 29; x += 6) {
+    gfx.fillTriangle(x, 28, x + 6, 28, x + 3, 33);
+  }
+
+  gfx.generateTexture(key, 40, 40);
   gfx.destroy();
-
-  const circle = scene.physics.add.sprite(x, y, key);
-  circle.setCircle(radius);
-  circle.setOrigin(0.5);
-  circle.body.moves         = false;
-  circle.body.allowGravity  = false;
-  circle.body.immovable     = true;
-
-  scene.tweens.add({
-    targets: circle,
-    y: direction === "up" ? y - riseAmount : y + riseAmount,
-    duration: 2000, yoyo: true, repeat: -1, ease: "Sine.easeInOut"
-  });
-
-  return circle;
+  return key;
 }
 
 export function createRedSquare(x, y, scene, distance = 100, direction = "right") {
   const size = 40;
-  const gfx  = scene.add.graphics();
-  gfx.fillStyle(0xFF0000, 1);
-  gfx.fillRect(0, 0, size, size);
-  const key = `redSquare-${x}-${y}-${direction}`;
-  gfx.generateTexture(key, size, size);
-  gfx.destroy();
-
-  const square = scene.physics.add.sprite(x, y, key);
+  const square = scene.physics.add.sprite(x, y, getRedSquareTexture(scene));
   square.setSize(size, size);
   square.setOrigin(0.5);
   square.body.allowGravity = false;
