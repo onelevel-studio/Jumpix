@@ -327,6 +327,31 @@ export function createLavaBlock(scene, x, y) {
 }
 
 // ── Ennemis mobiles ───────────────────────────────────────
+export function createRedCircle(scene, x, y, riseAmount = 100, direction = "up") {
+  const radius = 10;
+  const gfx    = scene.add.graphics();
+  gfx.fillStyle(0xFF0000, 1);
+  gfx.fillCircle(radius, radius, radius);
+  const key = `redCircle-${x}-${y}`;
+  gfx.generateTexture(key, radius * 2, radius * 2);
+  gfx.destroy();
+
+  const circle = scene.physics.add.sprite(x, y, key);
+  circle.setCircle(radius);
+  circle.setOrigin(0.5);
+  circle.body.moves         = false;
+  circle.body.allowGravity  = false;
+  circle.body.immovable     = true;
+
+  scene.tweens.add({
+    targets: circle,
+    y: direction === "up" ? y - riseAmount : y + riseAmount,
+    duration: 2000, yoyo: true, repeat: -1, ease: "Sine.easeInOut"
+  });
+
+  return circle;
+}
+
 function getRedSquareTexture(scene) {
   const key = "redSquare-face";
   if (scene.textures.exists(key)) return key;
