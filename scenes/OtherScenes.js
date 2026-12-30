@@ -469,7 +469,7 @@ export class SettingsScene extends Phaser.Scene {
         fontSize: "13px", color: UI.textFaint
       }).setOrigin(0.5);
 
-      const linkBtn = this.add.text(width / 2 - 108, cardY + 46, "CREATE ACCOUNT", {
+      const linkBtn = this.add.text(width / 2 - 108, cardY + 46, "CREATE ONELEVEL ID", {
         fontSize: "16px", color: "#ffffff", fontStyle: "bold",
         backgroundColor: "#006633", padding: { x: 14, y: 10 }
       }).setOrigin(0.5).setInteractive({ useHandCursor: true });
@@ -619,226 +619,16 @@ export class SettingsScene extends Phaser.Scene {
   //  POPUP INSCRIPTION
   // =========================================================
   _showRegisterPopup() {
-    const { width, height } = this.scale;
-    const cx = width / 2, cy = height / 2;
-
-    const overlay = this.add.rectangle(cx, cy, width, height, 0x000000, 0.75);
-    const box     = this.add.rectangle(cx, cy + 20, 460, 400, 0x1a1a2e).setStrokeStyle(2, 0x006633);
-    const title   = this.add.text(cx, cy - 170, "CREATE ACCOUNT", {
-      fontSize: "26px", color: "#00BB55", fontStyle: "bold"
-    }).setOrigin(0.5);
-
-    // ── Pseudo ──
-    const pseudoLabel = this.add.text(cx - 190, cy - 130, "Username", { fontSize: "16px", color: "#aaaaaa" });
-    const pseudoBox   = this.add.rectangle(cx, cy - 102, 360, 38, 0x000000).setStrokeStyle(1, 0x555555);
-    const pseudoText  = this.add.text(cx - 172, cy - 116, "", { fontSize: "18px", color: "#ffffff" });
-
-    // ── Email ──
-    const emailLabel = this.add.text(cx - 190, cy - 58, "E-mail", { fontSize: "16px", color: "#aaaaaa" });
-    const emailBox   = this.add.rectangle(cx, cy - 30, 360, 38, 0x000000).setStrokeStyle(1, 0x555555);
-    const emailText  = this.add.text(cx - 172, cy - 44, "", { fontSize: "18px", color: "#ffffff" });
-
-    // ── Mot de passe ──
-    const pwLabel = this.add.text(cx - 190, cy + 14, "Password (6 chars min.)", { fontSize: "16px", color: "#aaaaaa" });
-    const pwBox   = this.add.rectangle(cx, cy + 42, 360, 38, 0x000000).setStrokeStyle(1, 0x555555);
-    const pwText  = this.add.text(cx - 172, cy + 28, "", { fontSize: "18px", color: "#ffffff" });
-
-    // ── Message ──
-    const errorMsg = this.add.text(cx, cy + 95, "", {
-      fontSize: "15px", color: "#ff5555", align: "center", wordWrap: { width: 380 }
-    }).setOrigin(0.5);
-
-    // ── Boutons ──
-    const confirmBtn = this.add.text(cx - 80, cy + 155, "SIGN UP", {
-      fontSize: "20px", color: "#ffffff",
-      backgroundColor: "#006633", padding: { x: 18, y: 10 }
-    }).setOrigin(0.5).setInteractive();
-
-    const cancelBtn = this.add.text(cx + 90, cy + 155, "CANCEL", {
-      fontSize: "20px", color: "#ffffff",
-      backgroundColor: "#444444", padding: { x: 18, y: 10 }
-    }).setOrigin(0.5).setInteractive();
-
-    const all = [overlay, box, title,
-                 pseudoLabel, pseudoBox, pseudoText,
-                 emailLabel, emailBox, emailText,
-                 pwLabel, pwBox, pwText,
-                 errorMsg, confirmBtn, cancelBtn];
-    const destroy = () => {
-      form.destroy();
-      all.forEach(o => o.destroy());
-    };
-
-    cancelBtn.on("pointerdown", () => { this.sound.play("menu", { volume: gameVolume }); destroy(); });
-
-    // ── Saisie (clavier physique sur PC, <input> natif sur mobile) ──
-    const form = createTextForm(this, [
-      { id: "pseudo", box: pseudoBox, text: pseudoText, maxLength: 20,
-        autocomplete: "username", label: "Username" },
-      { id: "email", box: emailBox, text: emailText, type: "email",
-        autocomplete: "email", label: "E-mail" },
-      { id: "pw", box: pwBox, text: pwText, password: true,
-        autocomplete: "new-password", label: "Password" }
-    ], {
-      onSubmit: () => { if (confirmBtn.input?.enabled !== false) confirmBtn.emit("pointerdown"); },
-      onCancel: () => destroy()
-    });
-
-    confirmBtn.on("pointerdown", async () => {
-      const pseudo = form.get("pseudo").trim();
-      const email  = form.get("email").trim();
-
-      if (pseudo.length < 2) {
-        errorMsg.setText("Username must be at least 2 characters.").setColor("#ff5555");
-        return;
-      }
-
-      if (isBadPseudo(pseudo)) {
-        errorMsg.setText("This username is not allowed.").setColor("#ff5555");
-        return;
-      }
-
-      errorMsg.setText("Checking username…").setColor("#aaaaaa");
-      confirmBtn.disableInteractive();
-
-      try {
-        const taken = await isPseudoTaken(pseudo);
-        if (taken) {
-          errorMsg.setText("This username is already taken, please choose another.").setColor("#ff5555");
-          confirmBtn.setInteractive();
-          return;
-        }
-
-        errorMsg.setText("Creating account…").setColor("#aaaaaa");
-        await registerWithEmail(email, form.get("pw"), pseudo);
-        await save.pseudo(pseudo);
-        const data = await loadPlayerData();
-        applyPlayerData(data);
-        destroy();
-        this._buildAccountBlock();
-        this.sound.play("select", { volume: gameVolume });
-      } catch (err) {
-        confirmBtn.setInteractive();
-        errorMsg.setText(firebaseErrorMessage(err.code)).setColor("#ff5555");
-      }
-    });
+    // La création de compte se fait uniquement sur OneLevel ID
+    window.location.assign("../id/?creer=1&retour=jumpix");
   }
 
   // =========================================================
   //  POPUP LIER UN COMPTE EMAIL (compte anonyme → email)
   // =========================================================
   _showLinkAccountPopup() {
-    const { width, height } = this.scale;
-    const cx = width / 2, cy = height / 2;
-
-    const overlay = this.add.rectangle(cx, cy, width, height, 0x000000, 0.75);
-    const box     = this.add.rectangle(cx, cy + 20, 460, 420, 0x1a1a2e).setStrokeStyle(2, 0x00BB55);
-    const title   = this.add.text(cx, cy - 178, "CREATE ACCOUNT", {
-      fontSize: "26px", color: "#00BB55", fontStyle: "bold"
-    }).setOrigin(0.5);
-    const subtitle = this.add.text(cx, cy - 148, "Your progress will be kept ✅", {
-      fontSize: "15px", color: "#88ff88"
-    }).setOrigin(0.5);
-
-    const savedPseudo = localStorage.getItem("jumpix_pseudo") || "";
-    const pseudoLabel = this.add.text(cx - 190, cy - 115, "Username", { fontSize: "16px", color: "#aaaaaa" });
-    const pseudoBox   = this.add.rectangle(cx, cy - 88, 360, 38, 0x000000).setStrokeStyle(1, 0x555555);
-    const pseudoText  = this.add.text(cx - 172, cy - 102, savedPseudo, { fontSize: "18px", color: "#ffffff" });
-
-    const emailLabel = this.add.text(cx - 190, cy - 44, "E-mail", { fontSize: "16px", color: "#aaaaaa" });
-    const emailBox   = this.add.rectangle(cx, cy - 16, 360, 38, 0x000000).setStrokeStyle(1, 0x555555);
-    const emailText  = this.add.text(cx - 172, cy - 30, "", { fontSize: "18px", color: "#ffffff" });
-
-    const pwLabel = this.add.text(cx - 190, cy + 28, "Password (6 chars min.)", { fontSize: "16px", color: "#aaaaaa" });
-    const pwBox   = this.add.rectangle(cx, cy + 56, 360, 38, 0x000000).setStrokeStyle(1, 0x555555);
-    const pwText  = this.add.text(cx - 172, cy + 42, "", { fontSize: "18px", color: "#ffffff" });
-
-    const errorMsg = this.add.text(cx, cy + 108, "", {
-      fontSize: "15px", color: "#ff5555", align: "center", wordWrap: { width: 380 }
-    }).setOrigin(0.5);
-
-    const confirmBtn = this.add.text(cx - 80, cy + 165, "CREATE", {
-      fontSize: "20px", color: "#ffffff",
-      backgroundColor: "#006633", padding: { x: 18, y: 10 }
-    }).setOrigin(0.5).setInteractive();
-
-    const cancelBtn = this.add.text(cx + 90, cy + 165, "CANCEL", {
-      fontSize: "20px", color: "#ffffff",
-      backgroundColor: "#444444", padding: { x: 18, y: 10 }
-    }).setOrigin(0.5).setInteractive();
-
-    const all = [overlay, box, title, subtitle,
-                 pseudoLabel, pseudoBox, pseudoText,
-                 emailLabel, emailBox, emailText,
-                 pwLabel, pwBox, pwText,
-                 errorMsg, confirmBtn, cancelBtn];
-    const destroy = () => {
-      form.destroy();
-      all.forEach(o => o.destroy());
-    };
-
-    cancelBtn.on("pointerdown", () => { this.sound.play("menu", { volume: gameVolume }); destroy(); });
-
-    // ── Saisie (clavier physique sur PC, <input> natif sur mobile) ──
-    const form = createTextForm(this, [
-      { id: "pseudo", box: pseudoBox, text: pseudoText, value: savedPseudo, maxLength: 20,
-        autocomplete: "username", label: "Username" },
-      { id: "email", box: emailBox, text: emailText, type: "email",
-        autocomplete: "email", label: "E-mail" },
-      { id: "pw", box: pwBox, text: pwText, password: true,
-        autocomplete: "new-password", label: "Password" }
-    ], {
-      initialFocus: savedPseudo ? "email" : "pseudo",
-      onSubmit: () => { if (confirmBtn.input?.enabled !== false) confirmBtn.emit("pointerdown"); },
-      onCancel: () => destroy()
-    });
-
-    confirmBtn.on("pointerdown", async () => {
-      const pseudo = form.get("pseudo").trim();
-      const email  = form.get("email").trim();
-
-      if (pseudo.length < 2) {
-        errorMsg.setText("Username must be at least 2 characters.").setColor("#ff5555");
-        return;
-      }
-      if (isBadPseudo(pseudo)) {
-        errorMsg.setText("This username is not allowed.").setColor("#ff5555");
-        return;
-      }
-
-      errorMsg.setText("Checking username…").setColor("#aaaaaa");
-      confirmBtn.disableInteractive();
-
-      try {
-        const taken = await isPseudoTaken(pseudo);
-        if (taken) {
-          errorMsg.setText("This username is already taken, please choose another.").setColor("#ff5555");
-          confirmBtn.setInteractive();
-          return;
-        }
-
-        errorMsg.setText("Creating account…").setColor("#aaaaaa");
-        await linkGuestToEmail(email, form.get("pw"), pseudo);
-        localStorage.setItem("jumpix_pseudo", pseudo);
-        await save.pseudo(pseudo);
-        // Met à jour les entrées de classement existantes : tant que le
-        // compte était anonyme, elles avaient pu être enregistrées avec
-        // "Anonyme" comme pseudo (cf. saveLeaderboard avant correctif).
-        await updateLeaderboardPseudo(pseudo);
-        const data = await loadPlayerData();
-        applyPlayerData(data);
-        destroy();
-        this._buildAccountBlock();
-        this.sound.play("select", { volume: gameVolume });
-      } catch (err) {
-        confirmBtn.setInteractive();
-        if (err.code === "auth/email-already-in-use") {
-          errorMsg.setText("This email is already in use. Please log in instead.").setColor("#ff5555");
-        } else {
-          errorMsg.setText(firebaseErrorMessage(err.code)).setColor("#ff5555");
-        }
-      }
-    });
+    // La création de compte se fait uniquement sur OneLevel ID
+    window.location.assign("../id/?creer=1&retour=jumpix");
   }
 
   // ── Reset compte ────────────────────────────────────────
