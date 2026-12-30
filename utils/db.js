@@ -9,7 +9,7 @@
 import { db, getCurrentUser } from "./firebase.js";
 import {
   doc, getDoc, setDoc, updateDoc,
-  collection, getDocs, query, orderBy, limit, where, serverTimestamp
+  collection, getDocs, query, orderBy, limit, where, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const DEFAULTS = {
@@ -66,23 +66,40 @@ export function isLoggedIn() {
 // ── Vérifie si un pseudo est déjà pris ────────────────────
 // Retourne true si un autre joueur utilise déjà ce pseudo.
 // La comparaison est insensible à la casse pour éviter "Mario" / "mario".
-export async function isPseudoTaken(pseudo) {
-  const normalized = pseudo.trim().toLowerCase();
-  const q = query(
-    collection(db, "players"),
-    where("pseudoLower", "==", normalized),
-    limit(1)
-  );
-  const snap = await getDocs(q);
-  // Exclure le joueur actuel (cas du changement de pseudo)
-  const currentUid = getCurrentUser()?.uid;
-  return snap.docs.some(d => d.id !== currentUid);
+let gameName = { uid: null, value: "" };
+
+// Réserve une fois pour toutes le pseudo OneLevel ID (non modifiable ensuite)
+async function claimId(user) {
+  const name = user.displayName?.trim();
+  if (!name || name.includes("/")) return;
+  const ref = doc(db, "users", user.uid);
+  if ((await getDoc(ref)).exists()) return;
+  const lower = name.toLowerCase();
+  const batch = writeBatch(db);
+  batch.set(ref, { pseudo: name, pseudoLower: lower });
+  batch.set(doc(db, "ids", lower), { uid: user.uid });
+  await batch.commit();
+}
+
+// Par défaut, le pseudo de jeu est le pseudo OneLevel ID
+async function usePlayerName(ref, data) {
+  const user = getCurrentUser();
+  if (!user.isAnonymous) {
+    await claimId(user).catch(console.warn);
+    if (!data.pseudo && user.displayName) {
+      data.pseudo = user.displayName;
+      await updateDoc(ref, { pseudo: data.pseudo, pseudoLower: data.pseudo.toLowerCase() });
+    }
+  }
+  gameName = { uid: user.uid, value: data.pseudo };
+  return data;
 }
 
 // ── Pseudonyme affiché ────────────────────────────────────
 export function getPseudo() {
   const user = getCurrentUser();
   if (!user) return null;
+  if (gameName.uid === user.uid && gameName.value) return gameName.value;
   // Compte email : utiliser le displayName Firebase
   if (!user.isAnonymous) return user.displayName || null;
   // Compte anonyme : le pseudo est stocké dans localStorage
@@ -103,9 +120,9 @@ export async function loadPlayerData() {
       pseudoLower: (user?.displayName || "").toLowerCase()
     };
     await setDoc(ref, initialData);
-    return { ...initialData };
+    return usePlayerName(ref, { ...initialData });
   }
-  return { ...DEFAULTS, ...snap.data() };
+  return usePlayerName(ref, { ...DEFAULTS, ...snap.data() });
 }
 
 // ── Sauvegarder des champs (no-op si invité) ─────────────
@@ -173,7 +190,10 @@ export const save = {
   kill:          v      => saveFields({ kill: v }),
   party:         v      => saveFields({ party: v }),
   color:         v      => saveFields({ colorPlayer: v }),
-  pseudo:        v      => saveFields({ pseudo: v, pseudoLower: v.trim().toLowerCase() }),
+  pseudo:        async v => {
+    await saveFields({ pseudo: v, pseudoLower: v.trim().toLowerCase() });
+    gameName = { uid: getCurrentUser()?.uid, value: v };
+  },
   skin:   (key, v)      => saveFields({ [`skins.${key}`]: v }),
   level:     (key)       => saveFields({ [`completedLevels.${key}`]: true }),
   bestTime:  (key, ms)   => saveFields({ [`bestTimes.${key}`]: ms }),
