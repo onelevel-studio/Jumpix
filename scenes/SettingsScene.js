@@ -1,8 +1,8 @@
 // Paramètres rangés par onglets. Les fenêtres de connexion, d'inscription et de
 // reset sont héritées de l'ancienne scène (OtherScenes.js).
-import { SettingsScene as OldSettings } from "./OtherScenes.js";
+import { SettingsScene as OldSettings, isBadPseudo } from "./OtherScenes.js";
 import { gameVolume, keyboardLayout, setGameVolume, setKeyboardLayout, applyPlayerData } from "../globals.js";
-import { save, getPseudo, DEFAULTS } from "../utils/db.js";
+import { save, getPseudo, updateLeaderboardPseudo, DEFAULTS } from "../utils/db.js";
 import { getCurrentUser, logout } from "../utils/firebase.js";
 import { getOpt, setOpt } from "../utils/options.js";
 
@@ -114,7 +114,23 @@ export class SettingsScene extends OldSettings {
         () => user ? this._showLinkAccountPopup() : this._showRegisterPopup(), "#2e8b57");
     }
     if (user) {
+      this.row(2, "Leaderboard name", getPseudo() || "Player", "Change", () => this.renamePlayer());
       this.row(3, "Reset progress", "This cannot be undone", "Reset", () => this._showResetConfirm(), "#b93030");
+    }
+  }
+
+  async renamePlayer() {
+    const name = window.prompt("New leaderboard name (2-20 characters)", getPseudo() || "")?.trim();
+    if (!name || name === getPseudo()) return;
+    if (name.length < 2 || name.length > 20 || isBadPseudo(name)) return window.alert("This name is not allowed.");
+    try {
+      await save.pseudo(name);
+      if (getCurrentUser()?.isAnonymous) localStorage.setItem("jumpix_pseudo", name);
+      await updateLeaderboardPseudo(name);
+      this.render();
+    } catch (e) {
+      console.warn(e);
+      window.alert("Something went wrong. Please try again.");
     }
   }
 
