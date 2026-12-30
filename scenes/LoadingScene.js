@@ -64,7 +64,14 @@ export class LoadingScene extends Phaser.Scene {
     try {
       const user = await waitForAuthReady();
 
-      if (user) {
+      const wantsLogin = new URLSearchParams(location.search).has("connexion");
+      if (wantsLogin) history.replaceState(null, "", location.pathname);
+
+      if (wantsLogin && !user) {
+        this._showPseudoPopup();
+        this.pseudoForm?.suspend();
+        this._showLoginPopup();
+      } else if (user) {
         // Utilisateur déjà connecté (email ou anonyme) → charger directement
         const data = await loadPlayerData();
         applyPlayerData(data);
